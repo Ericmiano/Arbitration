@@ -15,18 +15,39 @@ class EnsureAuthenticated
             return response()->json(['error' => 'Authentication required'], 401);
         }
 
+        $user = Auth::user();
+
         // A session created before suspension/deactivation stays in the
         // cookie store until it expires - this is the per-request check
         // that keeps it from being usable after status changes, not just at
         // the next login (see AAK Arbitration System Audit, A-06).
-        if (Auth::user()->status !== 'active') {
-            Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+        if ($user->status !== 'active') {
+            return $this->reject($request, 'This account is no longer active');
+        }
 
-            return response()->json(['error' => 'This account is no longer active'], 401);
+        // Every other session this user has - on another device, or one an
+        // attacker stole - must stop working the moment the password
+        // changes, not just the one that changed it. There's no per-user
+        // session list to delete from (sessions may be file-backed, not
+        // database-backed), so login stamps this marker and every request
+        // since is compared against the user's current password_changed_at;
+        // a mismatch means this session predates the change (see AAK
+        // Arbitration System Audit, A-11).
+        $sessionMarker = $request->session()->get('pwd_changed_at');
+        $currentMarker = optional($user->password_changed_at)->timestamp;
+        if ($sessionMarker !== $currentMarker) {
+            return $this->reject($request, 'Your password has changed - please sign in again');
         }
 
         return $next($request);
+    }
+
+    private function reject(Request $request, string $message): Response
+    {
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return response()->json(['error' => $message], 401);
     }
 }

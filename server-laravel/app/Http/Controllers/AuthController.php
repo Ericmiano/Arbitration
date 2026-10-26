@@ -10,6 +10,7 @@ use App\Services\UserProfileService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -78,6 +79,9 @@ class AuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+        // See EnsureAuthenticated - this session stays valid only as long
+        // as it matches the password's current change marker.
+        $request->session()->put('pwd_changed_at', optional($user->password_changed_at)->timestamp);
 
         AuditService::log($user->id, 'login', 'user', $user->id, null, $request->ip());
 
@@ -139,21 +143,35 @@ class AuthController extends Controller
         $tokenHash = hash('sha256', $data['token']);
         $invalidToken = fn () => response()->json(['error' => 'This reset link is invalid or has expired.'], 400);
 
-        $resetRecord = PasswordResetToken::where('token_hash', $tokenHash)->first();
+        // Locked and consumed inside one transaction so two requests racing
+        // on the same token can't both pass the used_at/expiry check before
+        // either writes - only the first ever gets through (AAK Arbitration
+        // System Audit, A-11).
+        $userId = DB::transaction(function () use ($tokenHash, $data) {
+            $resetRecord = PasswordResetToken::where('token_hash', $tokenHash)->lockForUpdate()->first();
 
-        if (! $resetRecord || $resetRecord->used_at || $resetRecord->expires_at->isPast()) {
+            if (! $resetRecord || $resetRecord->used_at || $resetRecord->expires_at->isPast()) {
+                return null;
+            }
+
+            $resetRecord->update(['used_at' => now()]);
+
+            $user = User::findOrFail($resetRecord->user_id);
+            $user->update([
+                'password_hash' => Hash::make($data['newPassword']),
+                'password_changed_at' => now(),
+                'failed_login_count' => 0,
+                'locked_until' => null,
+            ]);
+
+            return $user->id;
+        });
+
+        if ($userId === null) {
             return $invalidToken();
         }
 
-        $user = User::findOrFail($resetRecord->user_id);
-        $user->update([
-            'password_hash' => Hash::make($data['newPassword']),
-            'failed_login_count' => 0,
-            'locked_until' => null,
-        ]);
-        $resetRecord->update(['used_at' => now()]);
-
-        AuditService::log($user->id, 'password_reset_completed', 'user', $user->id, null, $request->ip());
+        AuditService::log($userId, 'password_reset_completed', 'user', $userId, null, $request->ip());
 
         return response()->json(['message' => 'Password has been reset. You can now log in.']);
     }
@@ -176,7 +194,12 @@ class AuthController extends Controller
             return response()->json(['error' => 'Current password is incorrect'], 401);
         }
 
-        $user->update(['password_hash' => Hash::make($data['newPassword'])]);
+        $changedAt = now();
+        $user->update(['password_hash' => Hash::make($data['newPassword']), 'password_changed_at' => $changedAt]);
+        // Keep this session valid - without this, EnsureAuthenticated would
+        // reject the very next request from the account that just changed
+        // its own password, same as any other now-stale session.
+        $request->session()->put('pwd_changed_at', $changedAt->timestamp);
 
         AuditService::log($user->id, 'password_changed', 'user', $user->id, null, $request->ip());
 

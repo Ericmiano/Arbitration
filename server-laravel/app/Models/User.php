@@ -13,7 +13,7 @@ class User extends Authenticatable
     protected $table = 'users';
 
     protected $fillable = [
-        'email', 'password_hash', 'full_name', 'role', 'status',
+        'email', 'password_hash', 'password_changed_at', 'full_name', 'role', 'status',
         'mfa_secret', 'mfa_enabled', 'failed_login_count', 'locked_until', 'last_login_at',
     ];
 
@@ -25,6 +25,7 @@ class User extends Authenticatable
             'mfa_enabled' => 'boolean',
             'locked_until' => 'datetime',
             'last_login_at' => 'datetime',
+            'password_changed_at' => 'datetime',
         ];
     }
 
