@@ -43,4 +43,15 @@ return [
         'model' => env('ANTHROPIC_MODEL', 'claude-sonnet-5'),
     ],
 
+    // Powers ClamAvScanner (ScanDocumentJob). Unlike anthropic above, this
+    // is NOT optional in the same way - left blank, every upload fails
+    // closed at 'error' and stays undownloadable rather than being treated
+    // as clean. CLAMAV_BINARY can point at clamscan (simple, reloads the
+    // signature database per call) or clamdscan (talks to a running
+    // clamd - much faster under real upload volume).
+    'clamav' => [
+        'binary' => env('CLAMAV_BINARY', '/usr/bin/clamscan'),
+        'timeout' => env('CLAMAV_TIMEOUT', 60),
+    ],
+
 ];

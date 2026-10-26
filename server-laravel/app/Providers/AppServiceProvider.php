@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Contracts\DocumentScanner;
+use App\Services\ClamAvScanner;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -10,7 +12,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->bind(DocumentScanner::class, ClamAvScanner::class);
     }
 
     public function boot(): void

@@ -3,15 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Arbitrator;
-use App\Models\ArbitrationCase;
 use App\Models\Document;
 use App\Models\DocumentShare;
 use App\Models\Party;
 use App\Models\DocumentVersion;
+use App\Jobs\ScanDocumentJob;
 use App\Services\AuditService;
 use App\Services\CaseAccessService;
 use App\Services\CaseTimelineService;
-use App\Services\DocumentAiService;
 use App\Support\Ids;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -101,17 +100,9 @@ class DocumentController extends Controller
             referenceType: 'document', referenceId: (int) $document->id,
         );
 
-        // Best-effort AI assist: only worth scanning documents that actually
-        // describe the dispute, and only while assignment is still
-        // undecided - a scan after that point can't change who gets picked.
-        $caseDefiningTypes = ['submission_agreement', 'contract_copy', 'evidence'];
-        $preAssignmentStatuses = ['intake', 'pending_agreement', 'pending_assignment'];
-        if (in_array($data['documentType'], $caseDefiningTypes, true) && DocumentAiService::isConfigured()) {
-            $case = ArbitrationCase::find($data['caseId']);
-            if ($case && in_array($case->status, $preAssignmentStatuses, true)) {
-                DocumentAiService::scanAndSuggest($document, $case);
-            }
-        }
+        // Nothing downloads, previews or AI-classifies this file until the
+        // scan comes back clean - see ScanDocumentJob.
+        ScanDocumentJob::dispatch($document->id);
 
         return response()->json([
             'publicId' => $document->public_id,
@@ -192,8 +183,10 @@ class DocumentController extends Controller
         CaseTimelineService::log(
             (int) $document->case_id, 'document_version_uploaded', $user->id,
             "New version (v{$document->version}) uploaded: {$document->file_name}",
-            $data['changeReason'], referenceType: 'document', referenceId: (int) $document->id,
+            $data['changeReason'] ?? null, referenceType: 'document', referenceId: (int) $document->id,
         );
+
+        ScanDocumentJob::dispatch($document->id);
 
         return response()->json([
             'publicId' => $document->public_id,
@@ -364,6 +357,13 @@ class DocumentController extends Controller
             return response()->json(['error' => 'Forbidden'], 403);
         }
 
+        // Never served until the scanner clears it - pending, infected and
+        // error are all withheld the same way (see ScanDocumentJob / AAK
+        // Arbitration System Audit, A-04).
+        if ($document->scan_status !== 'clean') {
+            return response()->json(['error' => $this->scanStatusMessage($document->scan_status)], 423);
+        }
+
         $absolutePath = config('app.document_storage_path').DIRECTORY_SEPARATOR.$document->storage_path;
         if (! is_file($absolutePath)) {
             return response()->json(['error' => 'File is no longer available'], 410);
@@ -372,5 +372,14 @@ class DocumentController extends Controller
         AuditService::log($user->id, 'document_downloaded', 'document', $document->id, null, $request->ip());
 
         return response()->download($absolutePath, $document->file_name);
+    }
+
+    private function scanStatusMessage(string $scanStatus): string
+    {
+        return match ($scanStatus) {
+            'infected' => 'This file failed a security scan and cannot be downloaded.',
+            'error' => 'This file could not be scanned and is being held back as a precaution. Contact AAK if this persists.',
+            default => 'This file is still being scanned and will be available shortly.',
+        };
     }
 }
