@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\ArbitrationCase;
+use App\Models\CaseParty;
 use App\Models\Document;
 use App\Models\Filing;
 use App\Services\AuditService;
 use App\Services\CaseAccessService;
 use App\Services\CaseTimelineService;
+use App\Services\DocumentAccessService;
 use App\Support\Ids;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -35,10 +37,23 @@ class FilingController extends Controller
             return response()->json(['error' => 'Case not found'], 404);
         }
 
+        $user = Auth::user();
         $filings = Filing::where('case_id', $id)
-            ->with(['party:id,full_name', 'documents:id,public_id,file_name,document_type'])
+            ->with(['party:id,full_name', 'documents:id,public_id,file_name,document_type,case_id,uploaded_by,visibility'])
             ->orderByDesc('submitted_at')
             ->get();
+
+        // A filing's exhibit list is not a second path around document
+        // visibility - a document attached to a filing (possibly before
+        // this check existed) stays hidden from a viewer who couldn't see
+        // it directly (AAK Arbitration System Audit, A-08).
+        $filings->each(function (Filing $filing) use ($user) {
+            $visible = $filing->documents
+                ->filter(fn (Document $d) => DocumentAccessService::canView($d, $user))
+                ->values();
+            $visible->makeHidden(['case_id', 'uploaded_by', 'visibility']);
+            $filing->setRelation('documents', $visible);
+        });
 
         return response()->json($filings);
     }
@@ -51,8 +66,15 @@ class FilingController extends Controller
         }
 
         $case = ArbitrationCase::find($id);
-        if (! $case || ! CaseAccessService::canAccess($id, Auth::user())) {
+        $user = Auth::user();
+        if (! $case || ! CaseAccessService::canAccess($id, $user)) {
             return response()->json(['error' => 'Case not found'], 404);
+        }
+
+        // Only a party or staff files - an arbitrator submitting "a filing"
+        // doesn't correspond to any real procedural role here.
+        if (! $user->isStaff() && $user->role !== 'party') {
+            return response()->json(['error' => 'Forbidden'], 403);
         }
 
         try {
@@ -68,15 +90,37 @@ class FilingController extends Controller
             return response()->json(['error' => $e->errors()], 400);
         }
 
+        // Party identity is resolved from the session, never trusted from
+        // the request - otherwise Party A could submit a filing that
+        // displays as having come from Party B (AAK Arbitration System
+        // Audit, A-08). Staff may file on behalf of any party actually on
+        // this case; submitted_by_user_id (always Auth::id(), below) keeps
+        // the real acting user distinct from who the filing is attributed to.
+        if ($user->role === 'party') {
+            $party = $user->party;
+            if (! $party) {
+                return response()->json(['error' => 'Forbidden'], 403);
+            }
+            $partyId = $party->id;
+        } else {
+            $partyId = $data['partyId'] ?? null;
+            if ($partyId !== null && ! CaseParty::where('case_id', $id)->where('party_id', $partyId)->exists()) {
+                return response()->json(['error' => 'partyId is not a party on this case'], 400);
+            }
+        }
+
         $documents = Document::whereIn('public_id', $data['documentPublicIds'] ?? [])->where('case_id', $id)->get();
         if (count($data['documentPublicIds'] ?? []) !== $documents->count()) {
             return response()->json(['error' => 'One or more documentPublicIds do not belong to this case'], 400);
         }
+        if ($documents->contains(fn (Document $d) => ! DocumentAccessService::canView($d, $user))) {
+            return response()->json(['error' => 'One or more documents are not visible to you'], 403);
+        }
 
-        $filing = DB::transaction(function () use ($data, $id, $documents) {
+        $filing = DB::transaction(function () use ($data, $id, $partyId, $documents) {
             $filing = Filing::create([
                 'case_id' => $id,
-                'party_id' => $data['partyId'] ?? null,
+                'party_id' => $partyId,
                 'submitted_by_user_id' => Auth::id(),
                 'filing_type' => $data['filingType'],
                 'title' => $data['title'],
@@ -105,7 +149,8 @@ class FilingController extends Controller
         }
 
         $filing = Filing::find($id);
-        if (! $filing || ! CaseAccessService::canAccess((int) $filing->case_id, Auth::user())) {
+        $user = Auth::user();
+        if (! $filing || ! CaseAccessService::canAccess((int) $filing->case_id, $user)) {
             return response()->json(['error' => 'Filing not found'], 404);
         }
 
@@ -121,6 +166,12 @@ class FilingController extends Controller
         $document = Document::where('public_id', $data['documentPublicId'])->where('case_id', $filing->case_id)->first();
         if (! $document) {
             return response()->json(['error' => 'Document not found for this case'], 404);
+        }
+        // Same reasoning as store() - a document you can't otherwise view
+        // can't be smuggled into visibility via a filing's exhibit list
+        // (AAK Arbitration System Audit, A-08).
+        if (! DocumentAccessService::canView($document, $user)) {
+            return response()->json(['error' => 'Forbidden'], 403);
         }
 
         $nextOrder = $filing->documents()->count();

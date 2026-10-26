@@ -2,15 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Arbitrator;
 use App\Models\Document;
-use App\Models\DocumentShare;
-use App\Models\Party;
 use App\Models\DocumentVersion;
 use App\Jobs\ScanDocumentJob;
 use App\Services\AuditService;
 use App\Services\CaseAccessService;
 use App\Services\CaseTimelineService;
+use App\Services\DocumentAccessService;
 use App\Support\Ids;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -254,46 +252,7 @@ class DocumentController extends Controller
 
     private function canView(Document $document, $user): bool
     {
-        if ($user->isStaff()) {
-            return true;
-        }
-
-        if ($user->role === 'arbitrator') {
-            if ($document->visibility === 'uploader_only') {
-                return false;
-            }
-            $arbitrator = Arbitrator::where('user_id', $user->id)->first();
-            if (! $arbitrator) {
-                return false;
-            }
-
-            // Mirrors CaseAccessService::canAccess() - withdrawn/reassigned
-            // doesn't keep document access (AAK Arbitration System Audit, A-07).
-            return $arbitrator->assignments()
-                ->where('case_id', $document->case_id)
-                ->whereIn('status', ['ongoing', 'completed'])
-                ->exists();
-        }
-
-        // role === 'party'
-        $party = Party::where('user_id', $user->id)->first();
-        if (! $party) {
-            return false;
-        }
-        if ((int) $document->uploaded_by === (int) $user->id) {
-            return true;
-        }
-
-        $explicitlyShared = DocumentShare::where('document_id', $document->id)->where('party_id', $party->id)->exists();
-        if ($explicitlyShared) {
-            return true;
-        }
-
-        if ($document->visibility === 'shared_all_parties') {
-            return $party->cases()->where('cases.id', $document->case_id)->exists();
-        }
-
-        return false;
+        return DocumentAccessService::canView($document, $user);
     }
 
     /**
