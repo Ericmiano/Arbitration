@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Deadline;
 use App\Models\DeadlineExtension;
+use App\Services\AuditService;
 use App\Services\CaseAccessService;
 use App\Services\CaseTimelineService;
 use App\Support\Ids;
@@ -74,6 +75,7 @@ class DeadlineController extends Controller
             'created_by' => Auth::id(),
         ]);
 
+        AuditService::log(Auth::id(), 'deadline_created', 'deadline', $deadline->id, ['caseId' => $id, 'deadlineType' => $data['deadlineType']], $request->ip());
         CaseTimelineService::log($id, 'deadline_created', Auth::id(), "Deadline set: {$data['title']}", referenceType: 'deadline', referenceId: (int) $deadline->id);
 
         return response()->json($deadline, 201);
@@ -144,6 +146,7 @@ class DeadlineController extends Controller
         ]);
 
         $description = isset($data['reason']) ? "Reason: {$data['reason']}" : null;
+        AuditService::log($user->id, 'deadline_'.$data['status'], 'deadline', $id, $description ? ['reason' => $data['reason']] : null, $request->ip());
         CaseTimelineService::log((int) $deadline->case_id, 'deadline_'.$data['status'], $user->id, "Deadline {$data['status']}: {$deadline->title}", $description, referenceType: 'deadline', referenceId: $id);
 
         return response()->json($deadline);
@@ -183,6 +186,8 @@ class DeadlineController extends Controller
             'reason' => $data['reason'],
         ]);
 
+        AuditService::log(Auth::id(), 'deadline_extension_requested', 'deadline', $id, ['reason' => $data['reason']], $request->ip());
+
         return response()->json($extension, 201);
     }
 
@@ -211,6 +216,7 @@ class DeadlineController extends Controller
             }
         });
 
+        AuditService::log(Auth::id(), 'deadline_extension_'.$data['decision'], 'deadline', (int) $extension->deadline_id, null, $request->ip());
         CaseTimelineService::log(
             (int) $extension->deadline->case_id, 'deadline_extension_'.$data['decision'], Auth::id(),
             "Deadline extension {$data['decision']}: {$extension->deadline->title}",

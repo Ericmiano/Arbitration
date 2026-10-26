@@ -127,6 +127,9 @@ class DeadlineAuthorizationTest extends TestCase
             ->patchJson("/api/deadlines/{$deadline->id}", ['status' => 'waived', 'reason' => 'Parties agreed to settle this point'])
             ->assertStatus(200)
             ->assertJsonPath('status', 'waived');
+
+        // AAK Arbitration System Audit, A-15: deadline transitions reach audit_logs, not just the in-app case timeline.
+        $this->assertDatabaseHas('audit_logs', ['action' => 'deadline_waived', 'entity_type' => 'deadline', 'entity_id' => $deadline->id]);
     }
 
     public function test_a_deadline_with_no_accountable_actor_cannot_be_completed_by_a_party(): void
