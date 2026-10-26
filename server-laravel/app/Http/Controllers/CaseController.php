@@ -115,22 +115,31 @@ class CaseController extends Controller
     {
         try {
             $data = $request->validate([
-                'projectId' => ['nullable', 'integer', 'min:1'],
-                'contractId' => ['nullable', 'integer', 'min:1'],
+                'projectId' => ['nullable', 'integer', 'min:1', 'exists:projects,id'],
+                'contractId' => ['nullable', 'integer', 'min:1', 'exists:contracts,id'],
                 'disputeValue' => ['required', 'numeric', 'gt:0'],
                 'currency' => ['nullable', 'string', 'size:3'],
                 'category' => ['required', 'string', 'max:100'],
                 'description' => ['required', 'string'],
                 'basis' => ['required', 'in:contractual_clause,mutual_agreement'],
                 'parties' => ['required', 'array', 'min:2'],
-                'parties.*.partyId' => ['required', 'integer', 'min:1'],
+                'parties.*.partyId' => ['required', 'integer', 'min:1', 'distinct', 'exists:parties,id'],
                 'parties.*.role' => ['required', 'in:claimant,respondent,other'],
             ]);
         } catch (ValidationException $e) {
             return response()->json(['error' => $e->errors()], 400);
         }
 
+        // Multiple claimants or respondents are legitimate (joint owners,
+        // co-contractors); at least one of each is not (AAK Arbitration
+        // System Audit, A-09).
+        $roles = array_column($data['parties'], 'role');
+        if (! in_array('claimant', $roles, true) || ! in_array('respondent', $roles, true)) {
+            return response()->json(['error' => 'At least one claimant and one respondent are required'], 400);
+        }
+
         $currency = $data['currency'] ?? 'KES';
+        $contract = null;
 
         if ($data['basis'] === 'contractual_clause') {
             if (empty($data['contractId'])) {
@@ -144,33 +153,48 @@ class CaseController extends Controller
             }
         }
 
+        if (! empty($data['projectId']) && ! empty($data['contractId'])) {
+            $contract ??= Contract::find($data['contractId']);
+            if ($contract && (int) $contract->project_id !== (int) $data['projectId']) {
+                return response()->json(['error' => 'The selected contract does not belong to the selected project'], 400);
+            }
+        }
+
         $slaTier = SlaService::deriveTier((float) $data['disputeValue'], $currency);
         $caseNumber = CaseNumberService::generate();
         $initialStatus = $data['basis'] === 'contractual_clause' ? 'pending_assignment' : 'pending_agreement';
 
-        $case = ArbitrationCase::create([
-            'case_number' => $caseNumber,
-            'project_id' => $data['projectId'] ?? null,
-            'contract_id' => $data['contractId'] ?? null,
-            'dispute_value' => $data['disputeValue'],
-            'currency' => $currency,
-            'category' => $data['category'],
-            'description' => $data['description'],
-            'basis' => $data['basis'],
-            'sla_tier' => $slaTier,
-            'status' => $initialStatus,
-            'created_by' => Auth::id(),
-        ]);
+        // One transaction for the whole intake: a bad party id surfacing only
+        // as a late FK violation, or any other failure partway through, must
+        // leave zero rows behind rather than a case with no parties or no
+        // recorded history (AAK Arbitration System Audit, A-09).
+        $case = DB::transaction(function () use ($data, $caseNumber, $currency, $slaTier, $initialStatus, $request) {
+            $case = ArbitrationCase::create([
+                'case_number' => $caseNumber,
+                'project_id' => $data['projectId'] ?? null,
+                'contract_id' => $data['contractId'] ?? null,
+                'dispute_value' => $data['disputeValue'],
+                'currency' => $currency,
+                'category' => $data['category'],
+                'description' => $data['description'],
+                'basis' => $data['basis'],
+                'sla_tier' => $slaTier,
+                'status' => $initialStatus,
+                'created_by' => Auth::id(),
+            ]);
 
-        foreach ($data['parties'] as $p) {
-            $case->parties()->attach($p['partyId'], ['role' => $p['role']]);
-        }
+            foreach ($data['parties'] as $p) {
+                $case->parties()->attach($p['partyId'], ['role' => $p['role']]);
+            }
 
-        \App\Services\AuditService::log(Auth::id(), 'case_created', 'case', $case->id, null, $request->ip());
-        \App\Services\CaseTimelineService::statusChanged(
-            (int) $case->id, null, $initialStatus, Auth::id(),
-            eventTitle: "Case {$caseNumber} filed",
-        );
+            \App\Services\AuditService::log(Auth::id(), 'case_created', 'case', $case->id, null, $request->ip());
+            \App\Services\CaseTimelineService::statusChanged(
+                (int) $case->id, null, $initialStatus, Auth::id(),
+                eventTitle: "Case {$case->case_number} filed",
+            );
+
+            return $case;
+        });
 
         return response()->json($this->withCaseSummary(ArbitrationCase::query())->find($case->id), 201);
     }
