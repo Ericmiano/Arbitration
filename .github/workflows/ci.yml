@@ -71,6 +71,64 @@ jobs:
         working-directory: server
         run: npm test
 
+  laravel-test:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: aak_arbitration_laravel_test
+          MYSQL_USER: aak_user
+          MYSQL_PASSWORD: aak_dev_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mariadb-admin ping -h localhost -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, pdo_mysql, zip, gd, fileinfo
+
+      - name: Install dependencies
+        working-directory: server-laravel
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare environment
+        working-directory: server-laravel
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Wait for MySQL
+        run: |
+          for i in $(seq 1 30); do
+            mysqladmin ping -h 127.0.0.1 -P 3306 -uroot -proot --silent && break
+            sleep 2
+          done
+
+      - name: Run migrations
+        working-directory: server-laravel
+        run: php artisan migrate --force
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: aak_arbitration_laravel_test
+          DB_USERNAME: aak_user
+          DB_PASSWORD: aak_dev_password
+
+      - name: Run Laravel tests
+        working-directory: server-laravel
+        run: php artisan test
+
   client-build:
     runs-on: ubuntu-latest
     steps:

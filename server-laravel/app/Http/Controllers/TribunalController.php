@@ -171,6 +171,16 @@ class TribunalController extends Controller
             return response()->json(['error' => 'That role has no open seat on this tribunal', 'openSeats' => array_unique($openSeats)], 400);
         }
 
+        // Interim rule pending a full joint-agreement/appointing-authority
+        // workflow: a party may nominate only a co-arbitrator seat. The
+        // sole arbitrator or chair decides the whole tribunal, so letting
+        // either side fill that seat unilaterally - with no check that the
+        // other side agreed - is the gap AAK Arbitration System Audit A-05
+        // flags as a due-process risk, not just a UI choice.
+        if (! $this->isStaff() && $role !== 'co_arbitrator') {
+            return response()->json(['error' => 'Parties may nominate a co-arbitrator seat only - the sole arbitrator or chair is appointed by staff'], 403);
+        }
+
         $arbitrator = Arbitrator::find($data['arbitratorId']);
         if (! $arbitrator || $arbitrator->status !== 'active') {
             return response()->json(['error' => 'Arbitrator is not active or does not exist'], 400);

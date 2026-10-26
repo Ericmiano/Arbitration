@@ -79,33 +79,72 @@ class DeadlineController extends Controller
         return response()->json($deadline, 201);
     }
 
+    /**
+     * True if the current user is the actor this deadline is actually
+     * tracking an obligation for - a party deadline's own party, or a
+     * tribunal-member deadline's own arbitrator. Staff access to the case
+     * is not enough on its own: that would let any case-linked user alter
+     * another actor's procedural obligation (AAK Arbitration System Audit,
+     * A-02).
+     */
+    private function isAccountableActor(Deadline $deadline, $user): bool
+    {
+        if ($deadline->party_id !== null) {
+            return $user->role === 'party' && $user->party?->id === $deadline->party_id;
+        }
+        if ($deadline->tribunal_member_id !== null) {
+            return $user->role === 'arbitrator'
+                && $user->arbitrator
+                && $deadline->tribunalMember?->arbitrator_id === $user->arbitrator->id;
+        }
+
+        // No specific accountable actor recorded - only staff can resolve it.
+        return false;
+    }
+
     public function update(Request $request, string $deadlineId): JsonResponse
     {
         $id = Ids::parse($deadlineId);
         try {
-            $data = $request->validate(['status' => ['required', 'in:completed,waived,cancelled']]);
+            $data = $request->validate([
+                'status' => ['required', 'in:completed,waived,cancelled'],
+                'reason' => ['required_if:status,waived,cancelled', 'nullable', 'string', 'max:500'],
+            ]);
         } catch (ValidationException) {
             $data = null;
         }
         if ($id === null || $data === null) {
-            return response()->json(['error' => 'A valid status is required'], 400);
+            return response()->json(['error' => 'A valid status is required (waiving or cancelling also requires a reason)'], 400);
         }
 
-        $deadline = Deadline::find($id);
+        $deadline = Deadline::with('tribunalMember')->find($id);
         if (! $deadline || $deadline->status !== 'pending') {
             return response()->json(['error' => 'No pending deadline found'], 404);
         }
-        if (! CaseAccessService::canAccess((int) $deadline->case_id, Auth::user())) {
+        $user = Auth::user();
+        if (! CaseAccessService::canAccess((int) $deadline->case_id, $user)) {
             return response()->json(['error' => 'Deadline not found'], 404);
+        }
+
+        // Completing is for the accountable party/member themselves (or
+        // staff, acting on their behalf); waiving/cancelling is a staff
+        // decision, never something the other side or an unrelated tribunal
+        // member can do to someone else's obligation.
+        $authorized = $data['status'] === 'completed'
+            ? ($user->isStaff() || $this->isAccountableActor($deadline, $user))
+            : $user->isStaff();
+        if (! $authorized) {
+            return response()->json(['error' => 'Forbidden'], 403);
         }
 
         $deadline->update([
             'status' => $data['status'],
             'completed_at' => $data['status'] === 'completed' ? now() : null,
-            'completed_by' => $data['status'] === 'completed' ? Auth::id() : null,
+            'completed_by' => $data['status'] === 'completed' ? $user->id : null,
         ]);
 
-        CaseTimelineService::log((int) $deadline->case_id, 'deadline_'.$data['status'], Auth::id(), "Deadline {$data['status']}: {$deadline->title}", referenceType: 'deadline', referenceId: $id);
+        $description = isset($data['reason']) ? "Reason: {$data['reason']}" : null;
+        CaseTimelineService::log((int) $deadline->case_id, 'deadline_'.$data['status'], $user->id, "Deadline {$data['status']}: {$deadline->title}", $description, referenceType: 'deadline', referenceId: $id);
 
         return response()->json($deadline);
     }
