@@ -93,9 +93,15 @@ class TribunalController extends Controller
         }
 
         $user = Auth::user();
+        // Only a currently-serving seat (nominated/appointed/accepted, same
+        // as activeMembers() elsewhere in this controller) counts - a
+        // recused, withdrawn, removed or replaced member doesn't keep
+        // visibility into a tribunal they're no longer on (AAK Arbitration
+        // System Audit, A-07).
         $isOwningArbitrator = $user->role === 'arbitrator' && TribunalMember::whereHas(
             'tribunal', fn ($q) => $q->where('case_id', $id)
-        )->whereHas('arbitrator', fn ($q) => $q->where('user_id', $user->id))->exists();
+        )->whereIn('status', ['nominated', 'appointed', 'accepted'])
+            ->whereHas('arbitrator', fn ($q) => $q->where('user_id', $user->id))->exists();
 
         if (! $this->isStaff() && ! $this->isLinkedParty($id) && ! $isOwningArbitrator) {
             return response()->json(['error' => 'Forbidden'], 403);

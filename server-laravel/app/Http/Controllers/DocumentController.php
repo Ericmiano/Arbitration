@@ -267,7 +267,12 @@ class DocumentController extends Controller
                 return false;
             }
 
-            return $arbitrator->assignments()->where('case_id', $document->case_id)->exists();
+            // Mirrors CaseAccessService::canAccess() - withdrawn/reassigned
+            // doesn't keep document access (AAK Arbitration System Audit, A-07).
+            return $arbitrator->assignments()
+                ->where('case_id', $document->case_id)
+                ->whereIn('status', ['ongoing', 'completed'])
+                ->exists();
         }
 
         // role === 'party'

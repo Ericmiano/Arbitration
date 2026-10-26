@@ -10,6 +10,14 @@ class CaseAccessService
 {
     private const STAFF_ROLES = ['admin', 'registrar', 'staff'];
 
+    // An arbitrator keeps case access while actually serving (ongoing) or
+    // after properly finishing (completed). 'withdrawn' and 'reassigned'
+    // mean they stopped being involved before that - access doesn't
+    // outlive the appointment that justified it (AAK Arbitration System
+    // Audit, A-07). A former arbitrator who genuinely needs a retained
+    // record is a separate, explicitly-granted scope, not this one.
+    private const ACTIVE_ARBITRATOR_ASSIGNMENT_STATUSES = ['ongoing', 'completed'];
+
     /** Whether the session user has any visibility into this case at all. */
     public static function canAccess(int $caseId, User $user): bool
     {
@@ -23,7 +31,10 @@ class CaseAccessService
                 return false;
             }
 
-            return $arbitrator->assignments()->where('case_id', $caseId)->exists();
+            return $arbitrator->assignments()
+                ->where('case_id', $caseId)
+                ->whereIn('status', self::ACTIVE_ARBITRATOR_ASSIGNMENT_STATUSES)
+                ->exists();
         }
 
         // role === 'party'
@@ -43,7 +54,9 @@ class CaseAccessService
                 return [];
             }
 
-            return $arbitrator->assignments()->pluck('case_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
+            return $arbitrator->assignments()
+                ->whereIn('status', self::ACTIVE_ARBITRATOR_ASSIGNMENT_STATUSES)
+                ->pluck('case_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
         }
 
         // role === 'party'
