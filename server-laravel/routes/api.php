@@ -30,6 +30,11 @@ Route::post('/auth/login', [AuthController::class, 'login'])->middleware('thrott
 Route::post('/auth/request-password-reset', [AuthController::class, 'requestPasswordReset'])->middleware('throttle:password-reset');
 Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:password-reset');
 
+// Always-200 session probe for the SPA's first load ({"user": null} when
+// signed out) - see AuthController::session(). /auth/me below keeps its
+// 401-when-anonymous contract.
+Route::get('/auth/session', [AuthController::class, 'session']);
+
 Route::middleware('auth.session')->group(function () {
     Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);

@@ -1,8 +1,10 @@
 import { FormEvent, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { requestPasswordReset } from '../api/auth';
+import { usePageTitle } from '../lib/usePageTitle';
 
 export function ForgotPassword() {
+  usePageTitle('Forgot password');
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
@@ -24,10 +26,14 @@ export function ForgotPassword() {
   return (
     <div className="min-h-screen bg-app-bg flex items-center justify-center px-16">
       <div className="w-full max-w-[360px] bg-sheet border border-ink px-30 py-34">
-        <div className="font-mono text-15 font-semibold tracking-[0.16em] text-ink">
-          A<span className="text-red">A</span>K
-        </div>
-        <div className="mt-5 font-mono text-9.5 tracking-[0.14em] text-muted">ARBITRATION REGISTER</div>
+        {/* The wordmark doubles as the page's single H1; the sr-only suffix says which screen this is. */}
+        <h1 className="font-normal">
+          <span className="block font-mono text-15 font-semibold tracking-[0.16em] text-ink">
+            A<span className="text-red">A</span>K
+          </span>{' '}
+          <span className="block mt-5 font-mono text-9.5 tracking-[0.14em] text-muted">ARBITRATION REGISTER</span>
+          <span className="sr-only"> - Forgot password</span>
+        </h1>
 
         {sent ? (
           <div className="mt-24">

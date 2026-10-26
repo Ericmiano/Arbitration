@@ -15,8 +15,10 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useAsyncList } from '../lib/useAsyncList';
 import { Case } from '../types';
+import { usePageTitle } from '../lib/usePageTitle';
 
 export function Dashboard() {
+  usePageTitle('Docket');
   const { user } = useAuth();
   // The docket is a curated "needs action today" view, already filtered
   // down to non-terminal cases - a generous fixed page covers the real

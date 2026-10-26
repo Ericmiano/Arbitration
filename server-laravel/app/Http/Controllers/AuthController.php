@@ -196,14 +196,34 @@ class AuthController extends Controller
     {
         /** @var User $user */
         $user = Auth::user();
-        $fullName = UserProfileService::resolveDisplayName($user->id, $user->role, $user->email);
 
-        return response()->json([
+        return response()->json($this->sessionUserPayload($user));
+    }
+
+    /**
+     * The SPA's mount-time "is anyone signed in?" probe. Unlike /auth/me -
+     * which stays 401-when-anonymous for API callers and its own tests - this
+     * always answers 200, with {"user": null} for a visitor who isn't signed
+     * in. A signed-out visitor is the normal case on the sign-in screen, and
+     * answering it with an error status put a red "Failed to load resource:
+     * 401" in every visitor's browser console on first load.
+     */
+    public function session(Request $request): JsonResponse
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+
+        return response()->json(['user' => $user ? $this->sessionUserPayload($user) : null]);
+    }
+
+    private function sessionUserPayload(User $user): array
+    {
+        return [
             'id' => $user->id,
             'role' => $user->role,
-            'fullName' => $fullName,
+            'fullName' => UserProfileService::resolveDisplayName($user->id, $user->role, $user->email),
             'email' => $user->email,
-        ]);
+        ];
     }
 
     /**

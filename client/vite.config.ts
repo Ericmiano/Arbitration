@@ -6,4 +6,10 @@ export default defineConfig({
   server: {
     port: 5173,
   },
+  build: {
+    // Explicit, so nobody flips it on for a debugging session and ships the
+    // full TypeScript source (comments included) to every visitor. Vite's
+    // default is already false; this pins it.
+    sourcemap: false,
+  },
 });

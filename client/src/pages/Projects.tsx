@@ -5,8 +5,10 @@ import { ErrorState } from '../components/ErrorState';
 import { useAsyncList } from '../lib/useAsyncList';
 import { Party, Project } from '../types';
 import { formatMoney } from '../lib/caseDisplay';
+import { usePageTitle } from '../lib/usePageTitle';
 
 export function Projects() {
+  usePageTitle('Projects');
   const { status, data: projects, reload } = useAsyncList<Project>(() => listProjects());
   const [parties, setParties] = useState<Party[]>([]);
   const [showProjectForm, setShowProjectForm] = useState(false);

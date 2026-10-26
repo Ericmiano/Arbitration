@@ -6,6 +6,7 @@ import { listParties } from '../api/parties';
 import { useAuth } from '../context/AuthContext';
 import { useBreadcrumb } from '../context/BreadcrumbContext';
 import { ArbitratorProfile, Organization, Party } from '../types';
+import { usePageTitle } from '../lib/usePageTitle';
 
 export function ArbitratorDetail() {
   const { arbitratorId } = useParams();
@@ -32,6 +33,7 @@ export function ArbitratorDetail() {
   }, [canDeclareConflict]);
 
   useBreadcrumb(arbitrator ? `ARBITRATORS / ${arbitrator.full_name.toUpperCase()}` : undefined);
+  usePageTitle(arbitrator ? arbitrator.full_name : 'Arbitrator');
 
   async function handleDeclareConflict(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

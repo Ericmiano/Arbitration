@@ -1,8 +1,10 @@
 import { FormEvent, useState } from 'react';
 import { changePassword, updateProfile } from '../api/auth';
 import { useAuth } from '../context/AuthContext';
+import { usePageTitle } from '../lib/usePageTitle';
 
 export function Settings() {
+  usePageTitle('Settings');
   const { user } = useAuth();
   const isStaff = user?.role === 'admin' || user?.role === 'registrar' || user?.role === 'staff';
   const [nameError, setNameError] = useState<string | null>(null);

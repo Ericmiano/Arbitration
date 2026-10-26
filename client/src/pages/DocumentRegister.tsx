@@ -5,8 +5,10 @@ import { ErrorState } from '../components/ErrorState';
 import { downloadCsv } from '../lib/csv';
 import { useAsyncList } from '../lib/useAsyncList';
 import { DocumentSummary } from '../types';
+import { usePageTitle } from '../lib/usePageTitle';
 
 export function DocumentRegister() {
+  usePageTitle('Documents');
   const { status, data: documents, reload } = useAsyncList<DocumentSummary>(() => listAllDocuments());
   const [query, setQuery] = useState('');
 

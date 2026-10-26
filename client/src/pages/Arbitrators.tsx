@@ -5,8 +5,10 @@ import { ErrorState } from '../components/ErrorState';
 import { downloadCsv } from '../lib/csv';
 import { useAsyncList } from '../lib/useAsyncList';
 import { Arbitrator } from '../types';
+import { usePageTitle } from '../lib/usePageTitle';
 
 export function Arbitrators() {
+  usePageTitle('Arbitrators');
   const { status, data: arbitrators, reload } = useAsyncList<Arbitrator>(() => listArbitrators());
   const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState<string | null>(null);

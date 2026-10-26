@@ -14,6 +14,7 @@ import {
   statusTone,
 } from '../lib/caseDisplay';
 import { Case } from '../types';
+import { usePageTitle } from '../lib/usePageTitle';
 
 const PER_PAGE = 25;
 // A generous single-page fetch for CSV export, so exporting the register
@@ -30,6 +31,7 @@ const FILTERS = [
 ] as const;
 
 export function Cases() {
+  usePageTitle('All cases');
   const [searchParams] = useSearchParams();
   const initialQuery = searchParams.get('q') ?? '';
 

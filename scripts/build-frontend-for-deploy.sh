@@ -23,6 +23,19 @@ cp -r "$CLIENT_DIR/dist/assets" "$PUBLIC_DIR/assets"
 cp -r "$CLIENT_DIR/dist/fonts" "$PUBLIC_DIR/fonts" 2>/dev/null || true
 cp "$CLIENT_DIR/dist/index.html" "$PUBLIC_DIR/index.html"
 
+# Top-level static files from client/public (favicons, og-image.png,
+# robots.txt, sitemap.xml, llms.txt). These used to be left behind, so the
+# live site kept Laravel's empty 0-byte favicon.ico and default robots.txt
+# no matter what the client shipped. Laravel's own index.php and .htaccess
+# are never in dist/, so nothing of Laravel's gets overwritten here.
+for f in "$CLIENT_DIR"/dist/*; do
+  name="$(basename "$f")"
+  case "$name" in
+    assets|fonts|index.html|.htaccess) continue ;;
+  esac
+  [ -f "$f" ] && cp "$f" "$PUBLIC_DIR/$name"
+done
+
 # The build's own .htaccess (if client/public/.htaccess ever comes back) is
 # for a standalone-SPA deployment and would clobber Laravel's - which
 # already handles the SPA fallback via routes/web.php. Never stage it.

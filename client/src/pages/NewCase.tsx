@@ -6,6 +6,7 @@ import { listParties } from '../api/parties';
 import { listProjects } from '../api/projects';
 import { formatMoney } from '../lib/caseDisplay';
 import { Party, Project } from '../types';
+import { usePageTitle } from '../lib/usePageTitle';
 
 const DOCUMENT_TYPES: Record<string, string> = {
   contract_copy: 'Contract copy',
@@ -30,6 +31,7 @@ interface StagedDocument {
  * be its own project on top of everything else here.
  */
 export function NewCase() {
+  usePageTitle('Start new arbitration');
   const navigate = useNavigate();
   const formRef = useRef<HTMLFormElement>(null);
 

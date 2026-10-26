@@ -4,8 +4,10 @@ import { ErrorState } from '../components/ErrorState';
 import { downloadCsv } from '../lib/csv';
 import { useAsyncList } from '../lib/useAsyncList';
 import { AuditLogEntry } from '../types';
+import { usePageTitle } from '../lib/usePageTitle';
 
 export function AuditLogs() {
+  usePageTitle('Audit log');
   const [action, setAction] = useState('');
   const [entityType, setEntityType] = useState('');
   const [appliedFilters, setAppliedFilters] = useState<{ action?: string; entityType?: string }>({});

@@ -1,0 +1,25 @@
+# AAK Arbitration Register - https://arbitration.aak.or.ke
+#
+# One rule set for every crawler, search engines and AI assistants alike - no
+# user agent is singled out or blocked. The public sign-in screen and llms.txt
+# are open. Case records sit behind a login (a crawler would only ever see the
+# empty app shell) and the API serves nothing anonymously, so those paths are
+# simply not worth crawling.
+User-agent: *
+Disallow: /api/
+Disallow: /dashboard
+Disallow: /cases
+Disallow: /documents
+Disallow: /hearings
+Disallow: /notifications
+Disallow: /settings
+Disallow: /arbitrators
+Disallow: /parties
+Disallow: /organizations
+Disallow: /projects
+Disallow: /reports
+Disallow: /users
+Disallow: /audit-log
+Disallow: /reset-password
+
+Sitemap: https://arbitration.aak.or.ke/sitemap.xml

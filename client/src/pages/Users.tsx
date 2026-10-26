@@ -4,10 +4,12 @@ import { ErrorState } from '../components/ErrorState';
 import { downloadCsv } from '../lib/csv';
 import { useAsyncList } from '../lib/useAsyncList';
 import { useAuth } from '../context/AuthContext';
+import { usePageTitle } from '../lib/usePageTitle';
 
 const EDITABLE_ROLES = ['admin', 'registrar', 'staff'];
 
 export function Users() {
+  usePageTitle('Users');
   const { user: currentUser } = useAuth();
   const isAdmin = currentUser?.role === 'admin';
   const { status, data: users, reload } = useAsyncList<UserSummary>(() => listUsers());

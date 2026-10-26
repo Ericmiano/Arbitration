@@ -22,6 +22,21 @@ export async function fetchCurrentUser(): Promise<SessionUser | null> {
   }
 }
 
+/**
+ * Mount-time "who is signed in?" probe. /auth/session always answers 200 -
+ * {user: null} for an anonymous visitor - so a signed-out visitor's first
+ * page load doesn't put a failed request (a red 401) in the console the way
+ * calling /auth/me, which correctly 401s for API callers, would.
+ */
+export async function fetchSessionUser(): Promise<SessionUser | null> {
+  try {
+    const { data } = await apiClient.get<{ user: SessionUser | null }>('/auth/session');
+    return data?.user ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
   await apiClient.post('/auth/change-password', { currentPassword, newPassword });
 }

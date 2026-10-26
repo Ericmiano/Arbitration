@@ -2,8 +2,10 @@ import { listNotifications, markNotificationRead } from '../api/notifications';
 import { ErrorState } from '../components/ErrorState';
 import { useAsyncList } from '../lib/useAsyncList';
 import { AppNotification } from '../types';
+import { usePageTitle } from '../lib/usePageTitle';
 
 export function Notifications() {
+  usePageTitle('Notifications');
   const { status, data: notifications, reload, setData } = useAsyncList<AppNotification>(() => listNotifications());
 
   async function handleMarkRead(id: string) {

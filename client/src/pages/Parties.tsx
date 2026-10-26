@@ -5,8 +5,10 @@ import { listOrganizations } from '../api/organizations';
 import { ErrorState } from '../components/ErrorState';
 import { useAsyncList } from '../lib/useAsyncList';
 import { Organization, Party } from '../types';
+import { usePageTitle } from '../lib/usePageTitle';
 
 export function Parties() {
+  usePageTitle('Parties');
   const { status, data: parties, reload } = useAsyncList<Party>(() => listParties());
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [showForm, setShowForm] = useState(false);

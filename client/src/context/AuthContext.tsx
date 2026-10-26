@@ -17,7 +17,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     authApi
-      .fetchCurrentUser()
+      .fetchSessionUser()
       .then(setUser)
       .finally(() => setLoading(false));
   }, []);

@@ -83,6 +83,23 @@ class AuthControllerTest extends TestCase
             ->assertJson(['role' => 'admin', 'email' => $user->email]);
     }
 
+    public function test_session_probe_returns_200_with_a_null_user_when_not_authenticated(): void
+    {
+        $this->getJson('/api/auth/session')
+            ->assertStatus(200)
+            ->assertExactJson(['user' => null]);
+    }
+
+    public function test_session_probe_returns_the_current_user_when_authenticated(): void
+    {
+        $user = $this->makeUser(role: 'registrar');
+
+        $this->actingAs($user)->getJson('/api/auth/session')
+            ->assertStatus(200)
+            ->assertJsonPath('user.role', 'registrar')
+            ->assertJsonPath('user.email', $user->email);
+    }
+
     public function test_logout_clears_the_session(): void
     {
         $user = $this->makeUser();

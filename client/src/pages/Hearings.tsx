@@ -5,6 +5,7 @@ import { ErrorState } from '../components/ErrorState';
 import { useAuth } from '../context/AuthContext';
 import { useAsyncList } from '../lib/useAsyncList';
 import { Hearing } from '../types';
+import { usePageTitle } from '../lib/usePageTitle';
 
 function formatWhen(iso: string): string {
   return new Date(iso).toLocaleString(undefined, {
@@ -30,6 +31,7 @@ function statusTone(status: Hearing['status']): string {
 }
 
 export function Hearings() {
+  usePageTitle('Hearings');
   const { user } = useAuth();
   const isStaff = user?.role === 'admin' || user?.role === 'registrar' || user?.role === 'staff';
   const { status, data: hearings, reload } = useAsyncList<Hearing>(() => listHearings());

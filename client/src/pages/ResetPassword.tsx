@@ -1,8 +1,10 @@
 import { FormEvent, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { resetPassword } from '../api/auth';
+import { usePageTitle } from '../lib/usePageTitle';
 
 export function ResetPassword() {
+  usePageTitle('Reset password');
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const token = searchParams.get('token') ?? '';
@@ -34,10 +36,14 @@ export function ResetPassword() {
   return (
     <div className="min-h-screen bg-app-bg flex items-center justify-center px-16">
       <div className="w-full max-w-[360px] bg-sheet border border-ink px-30 py-34">
-        <div className="font-mono text-15 font-semibold tracking-[0.16em] text-ink">
-          A<span className="text-red">A</span>K
-        </div>
-        <div className="mt-5 font-mono text-9.5 tracking-[0.14em] text-muted">ARBITRATION REGISTER</div>
+        {/* The wordmark doubles as the page's single H1; the sr-only suffix says which screen this is. */}
+        <h1 className="font-normal">
+          <span className="block font-mono text-15 font-semibold tracking-[0.16em] text-ink">
+            A<span className="text-red">A</span>K
+          </span>{' '}
+          <span className="block mt-5 font-mono text-9.5 tracking-[0.14em] text-muted">ARBITRATION REGISTER</span>
+          <span className="sr-only"> - Reset password</span>
+        </h1>
 
         {!token ? (
           <div className="mt-24">

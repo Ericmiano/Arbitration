@@ -42,6 +42,7 @@ import {
   statusTone,
 } from '../lib/caseDisplay';
 import { Arbitrator, Case, CaseEvent, Deadline, DocumentSummary, Filing, Hearing, TribunalMemberRole } from '../types';
+import { usePageTitle } from '../lib/usePageTitle';
 
 const PANEL_OPEN_SEATS: Record<'sole' | 'panel', TribunalMemberRole[]> = {
   sole: ['sole_arbitrator'],
@@ -111,6 +112,7 @@ export function CaseDetail() {
   }, [isStaff, caseRecord?.status, tribunalIsForming, caseId]);
 
   useBreadcrumb(caseRecord ? `DOCKET / ${caseRecord.case_number}` : undefined);
+  usePageTitle(caseRecord ? `Case ${caseRecord.case_number}` : 'Case');
 
   if (!caseRecord) return <p>Loading...</p>;
 

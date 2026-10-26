@@ -5,23 +5,28 @@ export interface ReportsOverview {
   caseVolumeByMonth: { month: string; count: number }[];
   casesByStatus: { status: string; count: number }[];
   avgResolutionDays: number | null;
-  overdue: {
-    assignmentId: string;
-    caseId: string;
+  // Ongoing cases whose arbitrator hasn't posted a progress update within
+  // CASE_UPDATE_TARGET_DAYS - the Laravel API's replacement for the old
+  // date-based "overdue" list (see ReportController::overview).
+  needsUpdate: {
+    assignmentId: string | number;
+    caseId: string | number;
     caseNumber: string;
-    arbitratorId: string;
+    arbitratorId: string | number;
     arbitratorName: string;
-    dueDate: string;
-    daysOverdue: number;
-    status: string;
+    lastActivityAt: string;
+    daysSinceLastUpdate: number;
   }[];
   arbitratorWorkload: {
-    id: string;
+    id: string | number;
     fullName: string;
     status: string;
     activeCases: number;
     casesClosedCount: number;
     score: string;
+    currentlyAssigned?: boolean;
+    idleSince?: string | null;
+    idleSinceDays?: number | null;
   }[];
 }
 

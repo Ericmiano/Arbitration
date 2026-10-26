@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { getReportsOverview, ReportsOverview } from '../api/reports';
 import { ErrorState } from '../components/ErrorState';
 import { downloadCsv } from '../lib/csv';
+import { usePageTitle } from '../lib/usePageTitle';
 
 function formatMonth(month: string): string {
   const [year, m] = month.split('-');
@@ -21,6 +22,7 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export function Reports() {
+  usePageTitle('Reports');
   const [data, setData] = useState<ReportsOverview | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -36,6 +38,8 @@ export function Reports() {
   if (loadError) return <ErrorState onRetry={reload} />;
   if (!data) return <p>Loading...</p>;
 
+  // Defaulted so an older or partial API response degrades to an empty list instead of crashing the page.
+  const needsUpdate = data.needsUpdate ?? [];
   const maxMonthly = Math.max(1, ...data.caseVolumeByMonth.map((m) => m.count));
   const totalCases = data.casesByStatus.reduce((sum, s) => sum + s.count, 0);
 
@@ -117,13 +121,13 @@ export function Reports() {
 
       <div className="bg-sheet border border-ink">
         <div className="px-20 pt-16 pb-10 flex flex-wrap gap-x-12 gap-y-6 items-baseline">
-          <span className="font-mono text-9.5 tracking-[0.12em] text-muted">OVERDUE ARBITRATIONS</span>
-          <span className="font-mono text-10.5 text-red">{data.overdue.length}</span>
+          <span className="font-mono text-9.5 tracking-[0.12em] text-muted">AWAITING AN ARBITRATOR UPDATE</span>
+          <span className="font-mono text-10.5 text-red">{needsUpdate.length}</span>
         </div>
-        {data.overdue.length === 0 ? (
-          <p className="px-20 pb-16 text-13 text-muted">Nothing currently overdue.</p>
+        {needsUpdate.length === 0 ? (
+          <p className="px-20 pb-16 text-13 text-muted">Every ongoing case has a recent progress update.</p>
         ) : (
-          data.overdue.map((o) => (
+          needsUpdate.map((o) => (
             <Link
               key={o.assignmentId}
               to={`/cases/${o.caseId}`}
@@ -131,8 +135,12 @@ export function Reports() {
             >
               <span className="font-mono text-11.5 flex-[0_0_120px]">{o.caseNumber}</span>
               <span className="flex-[1_1_200px] min-w-0 text-13.5">{o.arbitratorName}</span>
-              <span className="font-mono text-11 text-red flex-[0_0_140px]">{o.daysOverdue} days overdue</span>
-              <span className="font-mono text-10.5 text-muted uppercase">{o.status}</span>
+              <span className="font-mono text-11 text-red flex-[0_0_180px]">
+                {o.daysSinceLastUpdate} days since last update
+              </span>
+              <span className="font-mono text-10.5 text-muted uppercase">
+                Last activity {new Date(o.lastActivityAt).toLocaleDateString()}
+              </span>
             </Link>
           ))
         )}

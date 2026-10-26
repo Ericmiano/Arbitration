@@ -3,13 +3,95 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AAK Arbitration Register | Architectural Association of Kenya</title>
+    <meta
+      name="description"
+      content="Secure case management for construction-dispute arbitration run by the Architectural Association of Kenya: filings, tribunals, hearings and documents."
+    />
+    <meta name="application-name" content="AAK Arbitration Register" />
+    <meta name="theme-color" content="#17150E" />
+    <!--
+      Absolute URLs below assume the app is served from arbitration.aak.or.ke
+      (DEPLOYMENT.md's subdomain). If it lands elsewhere, update them here and in
+      public/robots.txt, public/sitemap.xml and public/llms.txt. The canonical tag
+      is also kept in step with the current route at runtime (src/lib/usePageTitle.ts).
+    -->
+    <link rel="canonical" href="https://arbitration.aak.or.ke/login" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="apple-touch-icon" sizes="192x192" href="/favicon-192x192.png" />
-    <title>AAK Arbitration Register</title>
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AAK Arbitration Register" />
+    <meta property="og:locale" content="en_KE" />
+    <meta property="og:url" content="https://arbitration.aak.or.ke/login" />
+    <meta property="og:title" content="AAK Arbitration Register" />
+    <meta
+      property="og:description"
+      content="Case management for construction-dispute arbitration administered by the Architectural Association of Kenya."
+    />
+    <meta property="og:image" content="https://arbitration.aak.or.ke/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="AAK Arbitration Register - Architectural Association of Kenya" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="AAK Arbitration Register" />
+    <meta
+      name="twitter:description"
+      content="Case management for construction-dispute arbitration administered by the Architectural Association of Kenya."
+    />
+    <meta name="twitter:image" content="https://arbitration.aak.or.ke/og-image.png" />
+
+    <!-- Structured data is a non-executable data block, so the strict CSP (script-src 'self') doesn't apply to it. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "AAK Arbitration Register",
+        "url": "https://arbitration.aak.or.ke/",
+        "description": "Secure case management for construction-dispute arbitration run by the Architectural Association of Kenya: filings, tribunals, hearings and documents.",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Any (web browser)",
+        "browserRequirements": "Requires JavaScript",
+        "inLanguage": "en-KE",
+        "image": "https://arbitration.aak.or.ke/og-image.png",
+        "publisher": {
+          "@type": "Organization",
+          "name": "Architectural Association of Kenya",
+          "alternateName": "AAK",
+          "url": "https://aak.or.ke/",
+          "logo": "https://arbitration.aak.or.ke/favicon-192x192.png"
+        }
+      }
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!--
+        Static shell: what view-source, link previews and non-JS crawlers see.
+        React replaces it the moment the app mounts (createRoot clears #root).
+        Tailwind classes only - the production CSP blocks inline style attributes.
+      -->
+      <main class="min-h-screen bg-app-bg flex items-center justify-center px-16">
+        <div class="w-full max-w-[420px] bg-sheet border border-ink px-30 py-34">
+          <img src="/src/assets/aak-logo-mark.webp" alt="The Architectural Association of Kenya" width="54" height="54" class="w-54 h-54" />
+          <h1 class="mt-14 text-26 font-semibold tracking-[-0.025em] leading-[1.2] text-ink">AAK Arbitration Register</h1>
+          <p class="mt-12 text-13 text-ink-2 leading-[1.6]">
+            Secure case management for construction-dispute arbitration administered by the Architectural Association
+            of Kenya - one record for filings, tribunal appointments, hearings, deadlines and case documents, shared with
+            AAK staff, panel arbitrators and the parties to each dispute.
+          </p>
+          <p class="mt-12 text-12.5 text-muted">
+            Loading the register&hellip; <a class="text-ink-2" href="/login">Sign in</a> &middot;
+            <a class="text-ink-2" href="https://aak.or.ke/">aak.or.ke</a>
+          </p>
+          <noscript>
+            <p class="mt-12 text-12.5 text-red">This application needs JavaScript. Please enable it to sign in.</p>
+          </noscript>
+        </div>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

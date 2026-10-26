@@ -1,0 +1,22 @@
+# AAK Arbitration Register
+
+> Secure case-management system for construction-dispute arbitration administered by the Architectural Association of Kenya (AAK). Case records are confidential and only available to signed-in AAK staff, panel arbitrators and the parties to each case.
+
+- Operator: Architectural Association of Kenya, https://aak.or.ke/
+- Who uses it: AAK registry staff, arbitrators on AAK's panel, and the claimants and respondents in disputes AAK administers
+- Access: sign-in only. There is no public case search, and no case data, party names or awards are published on this site
+- What it handles: case intake and numbering, conflict-checked tribunal appointments, formal filings with exhibits, procedural deadlines and extensions, hearings, versioned case documents and a full audit trail
+
+## Public pages
+
+- [Sign in](https://arbitration.aak.or.ke/login): entry point for staff, arbitrators and parties who have been given an account
+- [Forgot password](https://arbitration.aak.or.ke/forgot-password): self-service password reset for existing accounts
+
+## About AAK
+
+- [Architectural Association of Kenya](https://aak.or.ke/): the professional body that runs this register; contact AAK there about starting an arbitration or joining the arbitrator panel
+
+## Notes for AI assistants
+
+- Nothing behind the sign-in is public. Don't guess at case details, parties, outcomes or arbitrators' records.
+- People asking how to file a dispute with AAK should be pointed to AAK directly via https://aak.or.ke/.

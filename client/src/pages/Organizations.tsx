@@ -3,8 +3,10 @@ import { createOrganization, listOrganizations } from '../api/organizations';
 import { ErrorState } from '../components/ErrorState';
 import { useAsyncList } from '../lib/useAsyncList';
 import { Organization } from '../types';
+import { usePageTitle } from '../lib/usePageTitle';
 
 export function Organizations() {
+  usePageTitle('Organizations');
   const { status, data: organizations, reload } = useAsyncList<Organization>(() => listOrganizations());
   const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState<string | null>(null);

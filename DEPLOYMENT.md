@@ -64,6 +64,15 @@ repo via `.cpanel.yml`, with nothing to install server-side.
    account-level backups; this cron is a second, independent copy, not a
    replacement for confirming that.
 
+## Public-facing files and the domain they assume
+
+`client/index.html` (canonical URL, Open Graph/Twitter tags, JSON-LD) and
+`client/public/robots.txt`, `sitemap.xml` and `llms.txt` use absolute URLs on
+`https://arbitration.aak.or.ke`. If the app goes live on a different
+subdomain, search-and-replace that host in those four files before building.
+`scripts/build-frontend-for-deploy.sh` stages them (plus the favicons and
+`og-image.png`) into `server-laravel/public/` alongside the bundle.
+
 ## Every deploy
 
 ```bash

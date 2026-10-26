@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Only the public screens; everything else needs a sign-in. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://arbitration.aak.or.ke/login</loc>
+  </url>
+  <url>
+    <loc>https://arbitration.aak.or.ke/forgot-password</loc>
+  </url>
+</urlset>
