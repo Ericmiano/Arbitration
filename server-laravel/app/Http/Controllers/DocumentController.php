@@ -40,6 +40,9 @@ class DocumentController extends Controller
         if (! $file->isValid() || ! in_array($mimeType, self::ALLOWED_MIME_TYPES, true)) {
             return response()->json(['error' => 'Unsupported file type'], 400);
         }
+        if ($file->getSize() > $this->maxUploadBytes()) {
+            return response()->json(['error' => 'File exceeds the '.config('app.max_upload_mb').'MB upload limit'], 413);
+        }
 
         try {
             $data = $request->validate([
@@ -136,6 +139,9 @@ class DocumentController extends Controller
         $mimeType = $file->getMimeType();
         if (! $file->isValid() || ! in_array($mimeType, self::ALLOWED_MIME_TYPES, true)) {
             return response()->json(['error' => 'Unsupported file type'], 400);
+        }
+        if ($file->getSize() > $this->maxUploadBytes()) {
+            return response()->json(['error' => 'File exceeds the '.config('app.max_upload_mb').'MB upload limit'], 413);
         }
 
         try {
@@ -345,5 +351,17 @@ class DocumentController extends Controller
             'error' => 'This file could not be scanned and is being held back as a precaution. Contact AAK if this persists.',
             default => 'This file is still being scanned and will be available shortly.',
         };
+    }
+
+    /**
+     * MAX_UPLOAD_MB was documented (.env.example) but never actually
+     * enforced server-side - PHP's own upload_max_filesize/post_max_size
+     * happen to reject an oversized request first today, but that's an
+     * accident of current php.ini values, not a guarantee (AAK Arbitration
+     * System Audit, A-13).
+     */
+    private function maxUploadBytes(): int
+    {
+        return (int) config('app.max_upload_mb') * 1024 * 1024;
     }
 }

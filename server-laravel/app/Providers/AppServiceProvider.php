@@ -33,5 +33,31 @@ class AppServiceProvider extends ServiceProvider
                 ? Limit::none()
                 : Limit::perMinutes(15, 5)->by($request->ip());
         });
+
+        // General budget for the authenticated API - an account (not just
+        // an IP, which a compromised account doesn't need to rotate) can't
+        // automate unbounded reads/writes. Generous enough for normal
+        // browsing (search, polling notifications) not to be felt
+        // (AAK Arbitration System Audit, A-13).
+        RateLimiter::for('api', function ($request) {
+            return app()->environment('testing')
+                ? Limit::none()
+                : Limit::perMinute(300)->by($request->user()?->id ?? $request->ip());
+        });
+
+        // Tighter budget for the two genuinely expensive action classes:
+        // uploads (storage + a queued scan per file) and exports (a full
+        // table scan/streamed response).
+        RateLimiter::for('uploads', function ($request) {
+            return app()->environment('testing')
+                ? Limit::none()
+                : Limit::perMinute(20)->by($request->user()?->id ?? $request->ip());
+        });
+
+        RateLimiter::for('exports', function ($request) {
+            return app()->environment('testing')
+                ? Limit::none()
+                : Limit::perMinute(10)->by($request->user()?->id ?? $request->ip());
+        });
     }
 }

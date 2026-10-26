@@ -35,7 +35,7 @@ Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])->m
 // 401-when-anonymous contract.
 Route::get('/auth/session', [AuthController::class, 'session']);
 
-Route::middleware('auth.session')->group(function () {
+Route::middleware(['auth.session', 'throttle:api'])->group(function () {
     Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/auth/me', [AuthController::class, 'me']);
@@ -45,7 +45,7 @@ Route::middleware('auth.session')->group(function () {
     // literal path would be captured as an id param.
     Route::get('/cases', [CaseController::class, 'index']);
     Route::post('/cases', [CaseController::class, 'store'])->middleware('role:admin,registrar,staff');
-    Route::get('/cases/export', [CaseController::class, 'export'])->middleware('role:admin,registrar,staff');
+    Route::get('/cases/export', [CaseController::class, 'export'])->middleware(['role:admin,registrar,staff', 'throttle:exports']);
     Route::patch('/cases/{caseId}/confirm-agreement', [CaseController::class, 'confirmAgreement'])->middleware('role:admin,registrar,staff');
     Route::get('/cases/{caseId}', [CaseController::class, 'show']);
 
@@ -95,7 +95,7 @@ Route::middleware('auth.session')->group(function () {
     Route::post('/arbitrators', [ArbitratorController::class, 'store'])->middleware('role:admin,registrar');
     Route::get('/arbitrators', [ArbitratorController::class, 'index'])->middleware('role:admin,registrar,staff');
     Route::get('/arbitrators/eligible', [ArbitratorController::class, 'eligible']);
-    Route::get('/arbitrators/export', [ArbitratorController::class, 'export'])->middleware('role:admin,registrar,staff');
+    Route::get('/arbitrators/export', [ArbitratorController::class, 'export'])->middleware(['role:admin,registrar,staff', 'throttle:exports']);
     Route::post('/arbitrators/{arbitratorId}/conflicts', [ArbitratorController::class, 'declareConflict'])->middleware('role:admin,registrar');
     Route::get('/arbitrators/{arbitratorId}', [ArbitratorController::class, 'show'])->middleware('role:admin,registrar,staff');
 
@@ -106,10 +106,10 @@ Route::middleware('auth.session')->group(function () {
     Route::patch('/assignments/{assignmentId}/extensions/{extensionId}', [AssignmentController::class, 'decideExtension'])->middleware('role:admin,registrar,staff');
 
     // Documents
-    Route::post('/documents', [DocumentController::class, 'store']);
+    Route::post('/documents', [DocumentController::class, 'store'])->middleware('throttle:uploads');
     Route::get('/documents', [DocumentController::class, 'index']);
     Route::get('/documents/{publicId}', [DocumentController::class, 'show']);
-    Route::post('/documents/{publicId}/versions', [DocumentController::class, 'storeVersion']);
+    Route::post('/documents/{publicId}/versions', [DocumentController::class, 'storeVersion'])->middleware('throttle:uploads');
     Route::patch('/documents/{publicId}/visibility', [DocumentController::class, 'updateVisibility'])->middleware('role:admin,registrar,staff');
 
     // Hearings
