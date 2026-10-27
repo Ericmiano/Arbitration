@@ -28,10 +28,27 @@
 #
 # Before the first deploy: fill in LIVE_APP_PATH below, create the live app
 # directory once, and place a real .env there (never committed to git).
+# Also set HEALTH_CHECK_URL once the subdomain is live - left as a
+# placeholder until then, in which case that last step just skips itself
+# (see AAK Arbitration System Audit, A-22: this file previously had no
+# fail-fast guard before its one destructive step, no backup before
+# migrating, and nothing confirming the deploy actually worked).
 deployment:
   tasks:
     - export LIVE_APP_PATH=/home/$USER/aak-laravel
     - export REPO_PATH=$PWD
+    - export HEALTH_CHECK_URL=https://CHANGE-ME.aak.or.ke/api/health
+
+    # --- Fail fast before the one destructive step below. An empty,
+    # relative, or dangerously broad LIVE_APP_PATH would otherwise turn
+    # `rsync --delete` into a path to deleting $HOME or worse.
+    # "$LIVE_APP_PATH" != "${LIVE_APP_PATH#/}" is a POSIX-sh-safe way to
+    # check for a leading slash (no bash-only ${var:0:1} substring syntax -
+    # this file's shell isn't guaranteed to be bash). ---
+    - '[ -n "$LIVE_APP_PATH" ] && [ "$LIVE_APP_PATH" != "${LIVE_APP_PATH#/}" ] &&
+        [ "$LIVE_APP_PATH" != "/" ] && [ "$LIVE_APP_PATH" != "$HOME" ] &&
+        [ "$LIVE_APP_PATH" != "$HOME/public_html" ] && [ "$LIVE_APP_PATH" != "$REPO_PATH" ] ||
+        { echo "ERROR: LIVE_APP_PATH ($LIVE_APP_PATH) failed its safety check - refusing to deploy." >&2; exit 1; }'
 
     # --- Sync app files, preserving .env and storage/ across deploys ---
     - /bin/mkdir -p $LIVE_APP_PATH
@@ -52,6 +69,10 @@ deployment:
     # above already. Once Composer's availability on this host is
     # confirmed, this can switch to installing at deploy time instead.
 
+    # --- Back up before touching the schema. A migration that goes wrong
+    # is a much smaller problem with a same-minute dump to restore from. ---
+    - /bin/bash $LIVE_APP_PATH/scripts/backup-db.sh
+
     # --- Laravel bootstrap ---
     - cd $LIVE_APP_PATH && php artisan migrate --force
     - cd $LIVE_APP_PATH && php artisan config:cache
@@ -60,3 +81,13 @@ deployment:
 
     # --- Permissions (Laravel needs to write here) ---
     - /bin/chmod -R 775 $LIVE_APP_PATH/storage $LIVE_APP_PATH/bootstrap/cache
+
+    # --- Smoke test. Not a rollback (this host has no release-pointer
+    # swap to roll back to - see DEPLOYMENT.md), but a deploy that leaves
+    # the app unreachable should fail loudly here, not get discovered by
+    # whoever opens the site next. ---
+    - '[ "$HEALTH_CHECK_URL" = "https://CHANGE-ME.aak.or.ke/api/health" ] &&
+        echo "Skipping smoke test: HEALTH_CHECK_URL is still the placeholder - set it once the subdomain is live." ||
+        (curl -fsS --max-time 10 "$HEALTH_CHECK_URL" | grep -q "\"status\":\"ok\"" &&
+        echo "Smoke test passed: $HEALTH_CHECK_URL" ||
+        { echo "ERROR: smoke test failed against $HEALTH_CHECK_URL - the deploy finished but the app may be broken." >&2; exit 1; })'

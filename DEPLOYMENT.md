@@ -48,6 +48,11 @@ repo via `.cpanel.yml`, with nothing to install server-side.
    later deploys.
 6. **Document Root**: back in *Domains* → *Manage* for the subdomain, set
    "New Document Root" to `aak-laravel/public` (i.e. `$LIVE_APP_PATH/public`).
+   Once that subdomain actually resolves, set `.cpanel.yml`'s
+   `HEALTH_CHECK_URL` to `https://<that subdomain>/api/health` too - every
+   deploy curls it afterward and fails loudly if the app doesn't come back
+   up clean, instead of someone discovering that by opening the site. Left
+   at its placeholder value, that step just skips itself.
 7. **Cron** (cPanel → *Cron Jobs*): one entry, every minute:
    ```
    * * * * * php /home3/aakork/aak-laravel/artisan schedule:run >> /dev/null 2>&1
@@ -56,7 +61,10 @@ repo via `.cpanel.yml`, with nothing to install server-side.
    due (currently just the daily case-update reminder job) - this single
    cron line is the only one ever needed, even as more scheduled jobs are added.
 8. **Backups**: a second cron entry for the nightly DB + document backup
-   (see `server-laravel/scripts/backup-db.sh`):
+   (see `server-laravel/scripts/backup-db.sh`) - `.cpanel.yml` now also runs
+   this same script once per deploy, right before `migrate`, so a bad
+   migration always has a same-minute dump to restore from, not just
+   whatever the previous night's cron produced:
    ```
    0 2 * * * /bin/bash /home3/aakork/aak-laravel/scripts/backup-db.sh >> /home3/aakork/backup.log 2>&1
    ```
