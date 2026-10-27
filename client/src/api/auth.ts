@@ -4,8 +4,21 @@ import { SessionUser } from '../types';
 // The login response's `id` is the user's public_id (UUID), not the numeric
 // session id `/auth/me` returns - so callers should re-fetch the current user
 // afterwards rather than trust this return value as a SessionUser.
-export async function login(email: string, password: string): Promise<{ email: string; role: string }> {
+// An MFA-enabled account doesn't sign in here at all - {mfaRequired: true}
+// means the password was correct but verifyMfa() below still has to
+// succeed before any session exists.
+export async function login(
+  email: string,
+  password: string,
+): Promise<{ mfaRequired: true } | { mfaRequired?: false; email: string; role: string }> {
   const { data } = await apiClient.post('/auth/login', { email, password });
+  if (data.mfaRequired) return { mfaRequired: true };
+  return { email: data.email, role: data.role };
+}
+
+/** Step 2 of login for an MFA-enabled account - a 6-digit authenticator code or one of the account's recovery codes. */
+export async function verifyMfa(code: string): Promise<{ email: string; role: string }> {
+  const { data } = await apiClient.post('/auth/mfa/verify', { code });
   return { email: data.email, role: data.role };
 }
 
@@ -51,4 +64,25 @@ export async function requestPasswordReset(email: string): Promise<void> {
 
 export async function resetPassword(token: string, newPassword: string): Promise<void> {
   await apiClient.post('/auth/reset-password', { token, newPassword });
+}
+
+export async function fetchMfaStatus(): Promise<boolean> {
+  const { data } = await apiClient.get('/auth/mfa/status');
+  return data.enabled;
+}
+
+/** Starts MFA enrollment - returns the secret and an otpauth:// URI for a QR code; MFA isn't enabled until mfaConfirm() proves the authenticator app actually has it. */
+export async function mfaSetup(): Promise<{ secret: string; otpAuthUri: string }> {
+  const { data } = await apiClient.post('/auth/mfa/setup');
+  return data;
+}
+
+/** Enables MFA and returns the recovery codes in plaintext - the only time they're ever shown; save them now. */
+export async function mfaConfirm(code: string): Promise<{ recoveryCodes: string[] }> {
+  const { data } = await apiClient.post('/auth/mfa/confirm', { code });
+  return data;
+}
+
+export async function mfaDisable(currentPassword: string): Promise<void> {
+  await apiClient.post('/auth/mfa/disable', { currentPassword });
 }

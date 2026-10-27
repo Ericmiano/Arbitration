@@ -1,5 +1,5 @@
-import { FormEvent, useState } from 'react';
-import { changePassword, updateProfile } from '../api/auth';
+import { FormEvent, useEffect, useState } from 'react';
+import { changePassword, fetchMfaStatus, mfaConfirm, mfaDisable, mfaSetup, updateProfile } from '../api/auth';
 import { useAuth } from '../context/AuthContext';
 import { usePageTitle } from '../lib/usePageTitle';
 
@@ -11,6 +11,57 @@ export function Settings() {
   const [nameSaved, setNameSaved] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordSaved, setPasswordSaved] = useState(false);
+
+  const [mfaEnabled, setMfaEnabled] = useState<boolean | null>(null);
+  const [mfaSetupData, setMfaSetupData] = useState<{ secret: string; otpAuthUri: string } | null>(null);
+  const [mfaCode, setMfaCode] = useState('');
+  const [mfaError, setMfaError] = useState<string | null>(null);
+  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
+  const [disablePassword, setDisablePassword] = useState('');
+  const [disabling, setDisabling] = useState(false);
+
+  useEffect(() => {
+    fetchMfaStatus().then(setMfaEnabled);
+  }, []);
+
+  async function handleStartMfaSetup() {
+    setMfaError(null);
+    try {
+      setMfaSetupData(await mfaSetup());
+    } catch {
+      setMfaError('Could not start MFA setup');
+    }
+  }
+
+  async function handleConfirmMfa(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMfaError(null);
+    try {
+      const { recoveryCodes } = await mfaConfirm(mfaCode);
+      setRecoveryCodes(recoveryCodes);
+      setMfaSetupData(null);
+      setMfaCode('');
+      setMfaEnabled(true);
+    } catch (err) {
+      const message = (err as { response?: { data?: { error?: unknown } } }).response?.data?.error;
+      setMfaError(typeof message === 'string' ? message : 'Invalid code');
+    }
+  }
+
+  async function handleDisableMfa(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMfaError(null);
+    setDisabling(true);
+    try {
+      await mfaDisable(disablePassword);
+      setMfaEnabled(false);
+      setDisablePassword('');
+    } catch {
+      setMfaError('Current password is incorrect');
+    } finally {
+      setDisabling(false);
+    }
+  }
 
   async function handleNameSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -103,6 +154,99 @@ export function Settings() {
         </form>
         {passwordSaved && <p role="status" className="mt-8 text-12.5 text-green">Password updated.</p>}
         {passwordError && <p role="alert" className="mt-8 text-12.5 text-red">{passwordError}</p>}
+      </div>
+
+      <div className="px-24 py-20 border-b border-rule max-w-[460px]">
+        <div className="font-mono text-9.5 tracking-[0.12em] text-muted">TWO-FACTOR AUTHENTICATION</div>
+
+        {recoveryCodes ? (
+          <div className="mt-10">
+            <p className="m-0 text-13 font-semibold text-ink">MFA is enabled. Save these recovery codes now.</p>
+            <p className="mt-6 mb-0 text-12.5 text-ink-2">
+              Each one works once, if you ever lose access to your authenticator app. They will not be shown again.
+            </p>
+            <ul className="mt-10 mb-0 p-10 bg-band grid grid-cols-2 gap-8 list-none font-mono text-12.5">
+              {recoveryCodes.map((code) => (
+                <li key={code}>{code}</li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              onClick={() => setRecoveryCodes(null)}
+              className="mt-12 min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band"
+            >
+              I've saved these
+            </button>
+          </div>
+        ) : mfaSetupData ? (
+          <form onSubmit={handleConfirmMfa} className="mt-10 flex flex-col gap-10">
+            <p className="m-0 text-12.5 text-ink-2">
+              Scan this into your authenticator app (Google Authenticator, Authy, 1Password, ...), or enter the key
+              manually, then confirm with the 6-digit code it shows.
+            </p>
+            <div className="p-10 bg-band font-mono text-11.5 break-all">{mfaSetupData.secret}</div>
+            <label className="flex flex-col gap-4">
+              <span className="text-12.5 text-ink-2">6-digit code</span>
+              <input
+                value={mfaCode}
+                onChange={(e) => setMfaCode(e.target.value)}
+                inputMode="numeric"
+                required
+                className="border-0 border-b border-rule bg-transparent py-4 text-13 outline-none tracking-[0.1em]"
+              />
+            </label>
+            <div className="flex gap-10">
+              <button type="submit" className="min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band">
+                Confirm
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMfaSetupData(null);
+                  setMfaCode('');
+                }}
+                className="bg-transparent border-0 text-12.5 text-ink-2 cursor-pointer hover:text-red"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        ) : mfaEnabled ? (
+          <>
+            <p className="mt-10 mb-0 text-13 text-ink-2">Enabled - a code from your authenticator app is required at sign-in.</p>
+            <form onSubmit={handleDisableMfa} className="mt-10 flex gap-10 items-end">
+              <label className="flex flex-col gap-4">
+                <span className="text-12.5 text-ink-2">Current password, to disable</span>
+                <input
+                  type="password"
+                  value={disablePassword}
+                  onChange={(e) => setDisablePassword(e.target.value)}
+                  required
+                  className="border-0 border-b border-rule bg-transparent py-4 text-13 outline-none"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={disabling}
+                className="min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band disabled:opacity-60"
+              >
+                Disable
+              </button>
+            </form>
+          </>
+        ) : (
+          <>
+            <p className="mt-10 mb-0 text-13 text-ink-2">Not enabled.</p>
+            <button
+              type="button"
+              onClick={handleStartMfaSetup}
+              className="mt-10 min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band"
+            >
+              Set up two-factor authentication
+            </button>
+          </>
+        )}
+        {mfaError && <p role="alert" className="mt-8 text-12.5 text-red">{mfaError}</p>}
       </div>
 
       <div className="px-24 py-20 text-13.5 text-ink-2">

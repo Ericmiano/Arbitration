@@ -14,15 +14,16 @@ class User extends Authenticatable
 
     protected $fillable = [
         'email', 'password_hash', 'password_changed_at', 'full_name', 'role', 'status',
-        'mfa_secret', 'mfa_enabled', 'failed_login_count', 'locked_until', 'last_login_at',
+        'mfa_secret', 'mfa_enabled', 'mfa_recovery_codes', 'failed_login_count', 'locked_until', 'last_login_at',
     ];
 
-    protected $hidden = ['password_hash', 'mfa_secret'];
+    protected $hidden = ['password_hash', 'mfa_secret', 'mfa_recovery_codes'];
 
     protected function casts(): array
     {
         return [
             'mfa_enabled' => 'boolean',
+            'mfa_recovery_codes' => 'array',
             'locked_until' => 'datetime',
             'last_login_at' => 'datetime',
             'password_changed_at' => 'datetime',

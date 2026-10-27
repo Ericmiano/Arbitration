@@ -6,9 +6,11 @@ import { usePageTitle } from '../lib/usePageTitle';
 
 export function Login() {
   usePageTitle('Sign in', { indexable: true });
-  const { user, loading, login } = useAuth();
+  const { user, loading, login, verifyMfa } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [mfaCode, setMfaCode] = useState('');
+  const [awaitingMfa, setAwaitingMfa] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -21,12 +23,82 @@ export function Login() {
     setError(null);
     setSubmitting(true);
     try {
-      await login(email, password);
+      const { mfaRequired } = await login(email, password);
+      if (mfaRequired) setAwaitingMfa(true);
     } catch {
       setError('Invalid email or password');
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handleVerifyMfa(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      await verifyMfa(mfaCode);
+    } catch {
+      setError('Invalid code');
+      setMfaCode('');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (awaitingMfa) {
+    return (
+      <div className="min-h-screen bg-app-bg flex items-center justify-center px-16">
+        <div className="w-full max-w-[360px] bg-sheet border border-ink px-30 py-34">
+          <h1 className="m-0 text-19 font-semibold tracking-[-0.02em]">Enter your authenticator code</h1>
+          <p className="mt-8 mb-0 text-12.5 text-ink-2 leading-[1.5]">
+            Open your authenticator app and enter the current 6-digit code, or one of your recovery codes.
+          </p>
+
+          <form onSubmit={handleVerifyMfa} className="mt-20 flex flex-col gap-16">
+            <label className="flex flex-col gap-6">
+              <span className="font-mono text-9.5 tracking-[0.11em] text-muted uppercase">Code</span>
+              <input
+                id="mfaCode"
+                type="text"
+                inputMode="numeric"
+                autoFocus
+                value={mfaCode}
+                onChange={(e) => setMfaCode(e.target.value)}
+                required
+                className="border-0 border-b border-rule bg-transparent py-6 text-13 outline-none tracking-[0.1em]"
+              />
+            </label>
+
+            {error && (
+              <p role="alert" className="text-12.5 text-red">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="mt-4 min-h-[31px] px-14 py-6 bg-red border-0 text-white text-12.5 font-medium cursor-pointer whitespace-nowrap hover:bg-red-hover disabled:opacity-60"
+            >
+              {submitting ? 'Verifying...' : 'Verify'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setAwaitingMfa(false);
+                setMfaCode('');
+                setError(null);
+              }}
+              className="bg-transparent border-0 p-0 text-12.5 text-ink-2 cursor-pointer hover:text-red text-left"
+            >
+              Back to sign in
+            </button>
+          </form>
+        </div>
+      </div>
+    );
   }
 
   return (

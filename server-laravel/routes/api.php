@@ -10,6 +10,7 @@ use App\Http\Controllers\DeadlineController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\FilingController;
 use App\Http\Controllers\HearingController;
+use App\Http\Controllers\MfaController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\PartyController;
@@ -26,6 +27,11 @@ Route::get('/health', fn () => response()->json(['status' => 'ok']));
 // Named limiters (see AppServiceProvider) are relaxed under APP_ENV=testing.
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
+// Step 2 of login for an MFA-enabled account - deliberately not inside
+// auth.session (no session exists yet), same throttle as the password step
+// since guessing a code here is the same brute-force shape.
+Route::post('/auth/mfa/verify', [AuthController::class, 'verifyMfa'])->middleware('throttle:login');
+
 // Shared budget for both reset endpoints, independent of the login limiter.
 Route::post('/auth/request-password-reset', [AuthController::class, 'requestPasswordReset'])->middleware('throttle:password-reset');
 Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:password-reset');
@@ -40,6 +46,14 @@ Route::middleware(['auth.session', 'throttle:api'])->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::patch('/auth/profile', [AuthController::class, 'updateProfile']);
+
+    // MFA self-service enrollment (Settings) - distinct from the
+    // unauthenticated /auth/mfa/verify above, which is the login-time
+    // challenge this enables.
+    Route::get('/auth/mfa/status', [MfaController::class, 'status']);
+    Route::post('/auth/mfa/setup', [MfaController::class, 'setup']);
+    Route::post('/auth/mfa/confirm', [MfaController::class, 'confirm']);
+    Route::post('/auth/mfa/disable', [MfaController::class, 'disable']);
 
     // Cases - /export must be registered before /{caseId}, otherwise that
     // literal path would be captured as an id param.

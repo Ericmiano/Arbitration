@@ -6,6 +6,7 @@ use App\Mail\PasswordResetMail;
 use App\Models\PasswordResetToken;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\MfaService;
 use App\Services\UserProfileService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,7 @@ class AuthController extends Controller
 {
     private const MAX_FAILED_ATTEMPTS = 5;
     private const LOCKOUT_MINUTES = 15;
+    private const MFA_CHALLENGE_TTL_SECONDS = 300;
 
     public function login(Request $request): JsonResponse
     {
@@ -75,8 +77,23 @@ class AuthController extends Controller
             return $invalidCredentials();
         }
 
-        $user->update(['failed_login_count' => 0, 'locked_until' => null, 'last_login_at' => now()]);
+        $user->update(['failed_login_count' => 0, 'locked_until' => null]);
 
+        if ($user->mfa_enabled) {
+            // Password verified, but no session/auth is established yet -
+            // the pending state lives in the (already-started regardless of
+            // auth status) session itself, short-lived and cleared the
+            // moment verifyMfa() succeeds or it expires (AAK Arbitration
+            // System Audit, A-16).
+            $request->session()->regenerate();
+            $request->session()->put('mfa_pending_user_id', $user->id);
+            $request->session()->put('mfa_pending_at', now()->timestamp);
+            AuditService::log($user->id, 'login_password_verified_mfa_pending', 'user', $user->id, null, $request->ip());
+
+            return response()->json(['mfaRequired' => true]);
+        }
+
+        $user->update(['last_login_at' => now()]);
         Auth::login($user);
         $request->session()->regenerate();
         // See EnsureAuthenticated - this session stays valid only as long
@@ -84,6 +101,76 @@ class AuthController extends Controller
         $request->session()->put('pwd_changed_at', optional($user->password_changed_at)->timestamp);
 
         AuditService::log($user->id, 'login', 'user', $user->id, null, $request->ip());
+
+        $fullName = UserProfileService::resolveDisplayName($user->id, $user->role, $user->email);
+
+        return response()->json([
+            'id' => $user->public_id,
+            'email' => $user->email,
+            'role' => $user->role,
+            'fullName' => $fullName,
+        ]);
+    }
+
+    /**
+     * Step 2 of login for an account with MFA enabled - a TOTP code or one
+     * of the account's recovery codes. Reuses the same failed-attempt
+     * lockout as the password step: a stolen password without the second
+     * factor is exactly the brute-force scenario MFA exists to stop, so
+     * guessing codes here must cost the same as guessing passwords.
+     */
+    public function verifyMfa(Request $request): JsonResponse
+    {
+        try {
+            $data = $request->validate(['code' => ['required', 'string', 'max:20']]);
+        } catch (ValidationException) {
+            return response()->json(['error' => 'A code is required'], 400);
+        }
+
+        $invalidSession = fn () => response()->json(['error' => 'This sign-in attempt has expired - please sign in again'], 401);
+
+        $userId = $request->session()->get('mfa_pending_user_id');
+        $pendingAt = $request->session()->get('mfa_pending_at');
+        if (! $userId || ! $pendingAt || (now()->timestamp - (int) $pendingAt) > self::MFA_CHALLENGE_TTL_SECONDS) {
+            $request->session()->forget(['mfa_pending_user_id', 'mfa_pending_at']);
+
+            return $invalidSession();
+        }
+
+        $user = User::find($userId);
+        if (! $user || ! $user->mfa_enabled || $user->status !== 'active') {
+            $request->session()->forget(['mfa_pending_user_id', 'mfa_pending_at']);
+
+            return $invalidSession();
+        }
+
+        if ($user->locked_until && $user->locked_until->isFuture()) {
+            return response()->json(['error' => 'Account temporarily locked. Try again later.'], 423);
+        }
+
+        $code = trim($data['code']);
+        $verified = MfaService::verifyCode($user->mfa_secret, $code) || MfaService::redeemRecoveryCode($user, $code);
+
+        if (! $verified) {
+            $failedCount = $user->failed_login_count + 1;
+            $lockingOut = $failedCount >= self::MAX_FAILED_ATTEMPTS;
+            $user->update([
+                'failed_login_count' => $lockingOut ? 0 : $failedCount,
+                'locked_until' => $lockingOut ? now()->addMinutes(self::LOCKOUT_MINUTES) : null,
+            ]);
+            AuditService::log($user->id, 'mfa_verification_failed', 'user', $user->id, ['failedCount' => $failedCount], $request->ip());
+
+            return response()->json(['error' => 'Invalid code'], 401);
+        }
+
+        $request->session()->forget(['mfa_pending_user_id', 'mfa_pending_at']);
+        $user->update(['failed_login_count' => 0, 'locked_until' => null, 'last_login_at' => now()]);
+
+        Auth::login($user);
+        $request->session()->regenerate();
+        $request->session()->put('pwd_changed_at', optional($user->password_changed_at)->timestamp);
+
+        AuditService::log($user->id, 'login', 'user', $user->id, ['mfa' => true], $request->ip());
 
         $fullName = UserProfileService::resolveDisplayName($user->id, $user->role, $user->email);
 

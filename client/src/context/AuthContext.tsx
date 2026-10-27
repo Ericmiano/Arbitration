@@ -5,7 +5,9 @@ import { SessionUser } from '../types';
 interface AuthContextValue {
   user: SessionUser | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  /** Resolves to true if the account has MFA enabled - no session exists yet in that case; call verifyMfa() to finish signing in. */
+  login: (email: string, password: string) => Promise<{ mfaRequired: boolean }>;
+  verifyMfa: (code: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -23,7 +25,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function login(email: string, password: string) {
-    await authApi.login(email, password);
+    const result = await authApi.login(email, password);
+    if (result.mfaRequired) return { mfaRequired: true };
+    const current = await authApi.fetchCurrentUser();
+    setUser(current);
+    return { mfaRequired: false };
+  }
+
+  async function verifyMfa(code: string) {
+    await authApi.verifyMfa(code);
     const current = await authApi.fetchCurrentUser();
     setUser(current);
   }
@@ -33,7 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }
 
-  return <AuthContext.Provider value={{ user, loading, login, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loading, login, verifyMfa, logout }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthContextValue {
