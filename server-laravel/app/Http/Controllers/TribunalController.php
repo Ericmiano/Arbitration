@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\ArbitrationCase;
 use App\Models\Arbitrator;
+use App\Models\ArbitratorScoreHistory;
+use App\Models\Assignment;
 use App\Models\CaseConflictCheck;
 use App\Models\CaseParty;
 use App\Models\CaseTribunal;
@@ -472,28 +474,45 @@ class TribunalController extends Controller
             return response()->json(['error' => 'A valid outcome is required'], 400);
         }
 
-        $case = ArbitrationCase::find($id);
-        if (! $case || $case->status !== 'ongoing') {
-            return response()->json(['error' => 'Case is not ongoing'], 400);
-        }
+        // Locked for the whole operation - a second concurrent conclude()
+        // for this case blocks here until the first commits, then re-reads
+        // status as 'concluded' below instead of both racing through on the
+        // same 'ongoing' read (AAK Arbitration System Audit, A-10).
+        return DB::transaction(function () use ($id, $data, $request) {
+            $case = ArbitrationCase::where('id', $id)->lockForUpdate()->first();
+            if (! $case) {
+                return response()->json(['error' => 'Case not found'], 404);
+            }
+            if ($case->status !== 'ongoing') {
+                // A repeat of the same request that already succeeded gets
+                // back the result it produced, not a confusing error - the
+                // scores already computed are still on record per-arbitrator.
+                if ($case->status === 'concluded') {
+                    $existing = $this->existingConclusionScores($id);
+                    if ($existing !== null) {
+                        return response()->json(['message' => 'Case concluded', 'scores' => $existing]);
+                    }
+                }
 
-        $tribunal = CaseTribunal::where('case_id', $id)->where('status', 'constituted')->with('activeMembers.arbitrator')->first();
-        if (! $tribunal) {
-            return response()->json(['error' => 'No constituted tribunal found for this case'], 400);
-        }
+                return response()->json(['error' => 'Case is not ongoing'], 400);
+            }
 
-        $user = Auth::user();
-        $isOwningArbitrator = $user->role === 'arbitrator'
-            && $tribunal->activeMembers->contains(fn ($m) => (int) $m->arbitrator->user_id === (int) $user->id);
-        if (! $this->isStaff() && ! $isOwningArbitrator) {
-            return response()->json(['error' => 'Forbidden'], 403);
-        }
+            $tribunal = CaseTribunal::where('case_id', $id)->where('status', 'constituted')->with('activeMembers.arbitrator')->first();
+            if (! $tribunal) {
+                return response()->json(['error' => 'No constituted tribunal found for this case'], 400);
+            }
 
-        $now = now();
-        $memberArbitratorIds = $tribunal->activeMembers->pluck('arbitrator_id')->all();
+            $user = Auth::user();
+            $isOwningArbitrator = $user->role === 'arbitrator'
+                && $tribunal->activeMembers->contains(fn ($m) => (int) $m->arbitrator->user_id === (int) $user->id);
+            if (! $this->isStaff() && ! $isOwningArbitrator) {
+                return response()->json(['error' => 'Forbidden'], 403);
+            }
 
-        DB::transaction(function () use ($tribunal, $case, $data, $now, $memberArbitratorIds) {
-            \App\Models\Assignment::where('case_id', $case->id)
+            $now = now();
+            $memberArbitratorIds = $tribunal->activeMembers->pluck('arbitrator_id')->all();
+
+            Assignment::where('case_id', $case->id)
                 ->whereIn('arbitrator_id', $memberArbitratorIds)
                 ->where('status', 'ongoing')
                 ->update(['status' => 'completed', 'completed_at' => $now]);
@@ -507,19 +526,52 @@ class TribunalController extends Controller
                 'outcome_detail' => $data['outcomeDetail'] ?? null,
                 'award_challenged' => $data['awardChallenged'] ?? false,
             ]);
-        });
 
-        $scores = [];
-        foreach ($memberArbitratorIds as $arbitratorId) {
-            $scores[] = ScoringService::recalculate((int) $arbitratorId, $id);
+            // Inside the same transaction as the case/tribunal/assignment
+            // writes - a scoring failure for any member now rolls the whole
+            // conclusion back (the case stays 'ongoing', safely retryable)
+            // instead of leaving the case concluded with partial scores and
+            // no audit trail for the rest.
+            $scores = [];
+            foreach ($memberArbitratorIds as $arbitratorId) {
+                $scores[] = ScoringService::recalculate((int) $arbitratorId, $id);
+            }
+
+            AuditService::log(Auth::id(), 'case_concluded', 'case', $id, ['outcome' => $data['outcome'], 'memberCount' => count($memberArbitratorIds)], $request->ip());
+            CaseTimelineService::statusChanged(
+                $id, 'ongoing', 'concluded', Auth::id(),
+                eventTitle: 'Case concluded: '.str_replace('_', ' ', $data['outcome']),
+            );
+
+            return response()->json(['message' => 'Case concluded', 'scores' => $scores]);
+        });
+    }
+
+    /**
+     * Reconstructs conclude()'s scores response from arbitrator_score_history
+     * for an already-concluded case, for the idempotent-repeat path above.
+     * 'score' comes from the arbitrator's live score, not the history row's
+     * own `score` column - that column holds this one case's raw weighted
+     * component (what recalculate() calls $rawScore), which only equals the
+     * actually-displayed/persisted score once an arbitrator has enough
+     * closed cases for the rolling average to apply; below that threshold
+     * recalculate() returns the neutral baseline instead, and that's what a
+     * repeat of the same request must still report. Null if nothing was
+     * recorded (shouldn't happen for a case concluded through this method,
+     * but stay safe).
+     */
+    private function existingConclusionScores(int $caseId): ?array
+    {
+        $rows = ArbitratorScoreHistory::where('case_id', $caseId)->with('arbitrator')->get();
+        if ($rows->isEmpty()) {
+            return null;
         }
 
-        AuditService::log(Auth::id(), 'case_concluded', 'case', $id, ['outcome' => $data['outcome'], 'memberCount' => count($memberArbitratorIds)], $request->ip());
-        CaseTimelineService::statusChanged(
-            $id, 'ongoing', 'concluded', Auth::id(),
-            eventTitle: 'Case concluded: '.str_replace('_', ' ', $data['outcome']),
-        );
-
-        return response()->json(['message' => 'Case concluded', 'scores' => $scores]);
+        return $rows->map(fn (ArbitratorScoreHistory $h) => [
+            'score' => (float) $h->arbitrator->score,
+            'responsivenessScore' => (float) $h->responsiveness_component,
+            'outcomeScore' => (float) $h->outcome_component,
+            'workloadScore' => (float) $h->workload_component,
+        ])->all();
     }
 }
