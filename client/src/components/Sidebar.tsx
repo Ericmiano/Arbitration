@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { listArbitrators } from '../api/arbitrators';
 import { listCases } from '../api/cases';
@@ -51,6 +51,35 @@ export function Sidebar({ open, onClose }: SidebarProps) {
   const [caseCount, setCaseCount] = useState<string>('');
   const [arbitratorCount, setArbitratorCount] = useState<string>('');
   const [signOutError, setSignOutError] = useState<string | null>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Moves focus into the drawer on open (nothing else does - the trigger
+  // button stays visually in place but is no longer the relevant thing to
+  // focus), and keeps Tab from leaving it while it's acting as a modal
+  // drawer (AAK Arbitration System Audit, A-21).
+  useEffect(() => {
+    if (!open) return;
+    closeButtonRef.current?.focus();
+
+    function handleTab(event: KeyboardEvent) {
+      if (event.key !== 'Tab' || !navRef.current) return;
+      const focusable = navRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled])');
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+    document.addEventListener('keydown', handleTab);
+    return () => document.removeEventListener('keydown', handleTab);
+  }, [open]);
 
   async function handleSignOut() {
     setSignOutError(null);
@@ -105,14 +134,18 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         />
       )}
       <nav
+        id="mobile-nav-drawer"
+        ref={navRef}
         aria-label="Main"
+        role={open ? 'dialog' : undefined}
+        aria-modal={open ? true : undefined}
         className={`bg-nav-bg text-nav-text flex flex-col fixed inset-y-0 left-0 w-[226px] z-20 transition-transform duration-200 md:static md:z-auto md:translate-x-0 md:sticky md:top-0 md:h-screen ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         <div className="px-18 pt-20 pb-16 border-b border-nav-border flex items-center gap-10">
           <img src={aakMark} alt="" aria-hidden="true" className="w-30 h-30 shrink-0" />
-          <div>
+          <div className="flex-1">
             <div className="font-mono text-15 font-semibold tracking-[0.16em] text-nav-text-active">
               A<span className="text-red">A</span>K
             </div>
@@ -120,6 +153,15 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               ARBITRATION REGISTER
             </div>
           </div>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close navigation menu"
+            className="md:hidden shrink-0 h-[26px] w-[26px] flex items-center justify-center bg-transparent border border-nav-border text-nav-text-active cursor-pointer"
+          >
+            ×
+          </button>
         </div>
 
         <div className="pt-14 pb-4">

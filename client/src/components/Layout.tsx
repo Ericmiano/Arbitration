@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { BreadcrumbProvider, useBreadcrumbValue } from '../context/BreadcrumbContext';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -9,16 +9,43 @@ function LayoutInner() {
   const crumb = useBreadcrumbValue();
   const [navOpen, setNavOpen] = useState(false);
   const { pathname } = useLocation();
+  const mainRef = useRef<HTMLElement>(null);
+  // Whatever had focus when the drawer opened (the hamburger button, in
+  // practice) - restored on close instead of leaving focus on a now-hidden
+  // element or dropping it back to the document body.
+  const openedFromRef = useRef<HTMLElement | null>(null);
+
+  function openNav() {
+    openedFromRef.current = document.activeElement as HTMLElement;
+    setNavOpen(true);
+  }
+
+  function closeNav() {
+    setNavOpen(false);
+  }
 
   // The mobile nav drawer otherwise has no keyboard way to dismiss it -
   // only a backdrop click, which a keyboard-only user can't reach.
   useEffect(() => {
     if (!navOpen) return;
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') setNavOpen(false);
+      if (event.key === 'Escape') closeNav();
     }
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [navOpen]);
+
+  // Keeps a keyboard/screen-reader user from tabbing into the page behind
+  // an open drawer - inert removes it from both the tab order and the
+  // accessibility tree in one step (AAK Arbitration System Audit, A-21).
+  // Focus restoration happens in the same effect, after inert is cleared -
+  // calling .focus() on an element that's still inert would silently fail.
+  useEffect(() => {
+    if (mainRef.current) mainRef.current.inert = navOpen;
+    if (!navOpen) {
+      openedFromRef.current?.focus();
+      openedFromRef.current = null;
+    }
   }, [navOpen]);
 
   return (
@@ -29,9 +56,9 @@ function LayoutInner() {
       >
         Skip to main content
       </a>
-      <Sidebar open={navOpen} onClose={() => setNavOpen(false)} />
-      <main className="min-w-0">
-        <Topbar crumb={crumb} onOpenNav={() => setNavOpen(true)} />
+      <Sidebar open={navOpen} onClose={closeNav} />
+      <main ref={mainRef} className="min-w-0">
+        <Topbar crumb={crumb} navOpen={navOpen} onOpenNav={openNav} />
         <div id="main-content" className="px-16 pt-16 pb-34 md:px-26 md:pt-22 md:pb-60">
           {/* Keyed by path so moving to another screen clears a previous screen's error. */}
           <ErrorBoundary key={pathname} inline>

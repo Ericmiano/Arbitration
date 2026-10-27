@@ -4,7 +4,7 @@ import { listNotifications } from '../api/notifications';
 import { useAuth } from '../context/AuthContext';
 import { GlobalSearch } from './GlobalSearch';
 
-export function Topbar({ crumb, onOpenNav }: { crumb: string; onOpenNav: () => void }) {
+export function Topbar({ crumb, navOpen, onOpenNav }: { crumb: string; navOpen: boolean; onOpenNav: () => void }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const isStaff = user?.role === 'admin' || user?.role === 'registrar' || user?.role === 'staff';
@@ -22,6 +22,8 @@ export function Topbar({ crumb, onOpenNav }: { crumb: string; onOpenNav: () => v
         type="button"
         onClick={onOpenNav}
         aria-label="Open navigation menu"
+        aria-expanded={navOpen}
+        aria-controls="mobile-nav-drawer"
         className="md:hidden h-[30px] w-[30px] flex items-center justify-center bg-transparent border border-ink cursor-pointer"
       >
         <span className="sr-only">Menu</span>
