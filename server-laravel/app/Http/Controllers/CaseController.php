@@ -81,7 +81,12 @@ class CaseController extends Controller
             if (! $arbitrator) {
                 return $this->emptyPaginatedResponse($perPage);
             }
-            $query->whereHas('assignments', fn ($a) => $a->where('arbitrator_id', $arbitrator->id));
+            // Withdrawn/reassigned doesn't keep the case in this list - this
+            // query didn't go through CaseAccessService, so it needed its
+            // own copy of the same status scoping (AAK Arbitration System
+            // Audit, A-07) to actually match what GET /cases/{id} now allows.
+            $query->whereHas('assignments', fn ($a) => $a->where('arbitrator_id', $arbitrator->id)
+                ->whereIn('status', ['ongoing', 'completed']));
 
             return $this->paginatedResponse($this->applySearch($query, $q), $perPage, $page);
         }

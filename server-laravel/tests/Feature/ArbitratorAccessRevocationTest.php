@@ -153,4 +153,28 @@ class ArbitratorAccessRevocationTest extends TestCase
 
         $this->actingAs($arbitrator->user)->getJson("/api/cases/{$case->id}/tribunal")->assertStatus(200);
     }
+
+    public function test_a_withdrawn_arbitrator_no_longer_sees_the_case_in_their_case_list(): void
+    {
+        $staff = $this->makeUser('staff');
+        $case = $this->makeCase($staff);
+        $arbitrator = $this->makeArbitrator();
+        $this->makeAssignment($case, $arbitrator, 'withdrawn');
+
+        $response = $this->actingAs($arbitrator->user)->getJson('/api/cases')->assertStatus(200);
+
+        $this->assertFalse(collect($response->json('data'))->contains('id', $case->id));
+    }
+
+    public function test_an_ongoing_assignment_still_shows_the_case_in_their_case_list(): void
+    {
+        $staff = $this->makeUser('staff');
+        $case = $this->makeCase($staff);
+        $arbitrator = $this->makeArbitrator();
+        $this->makeAssignment($case, $arbitrator, 'ongoing');
+
+        $response = $this->actingAs($arbitrator->user)->getJson('/api/cases')->assertStatus(200);
+
+        $this->assertTrue(collect($response->json('data'))->contains('id', $case->id));
+    }
 }

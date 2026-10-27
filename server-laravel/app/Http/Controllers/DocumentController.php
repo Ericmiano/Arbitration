@@ -263,17 +263,23 @@ class DocumentController extends Controller
 
     /**
      * Documents for one case (?caseId=), or - with no caseId - the full
-     * register across every case the current user can access (staff: all;
-     * arbitrator: their assigned cases; party: their own cases), for the
-     * Document register screen. Either way, results are filtered
-     * per-document by canView(). ?q= matches file name (FULLTEXT, natural
-     * language) - applied before the canView filter, same as every other
-     * scope here.
+     * register across every case the current user can access, for the
+     * Document register screen. Visibility is enforced in SQL
+     * (DocumentAccessService::scopeVisible(), the same rules as canView())
+     * rather than by loading a batch and discarding rows in PHP - the
+     * previous limit(500)->get()->filter(canView) could let hidden
+     * documents consume the whole page before any authorized one was
+     * returned, and cost one extra query per row for non-staff callers
+     * (AAK Arbitration System Audit, A-17). ?q= matches file name
+     * (FULLTEXT, natural language).
      */
     public function index(Request $request): JsonResponse
     {
         $caseIdParam = $request->query('caseId');
         $user = Auth::user();
+
+        $query = Document::query()->with('case:id,case_number');
+        DocumentAccessService::scopeVisible($query, $user);
 
         if ($caseIdParam !== null) {
             $caseId = Ids::parse($caseIdParam);
@@ -283,36 +289,31 @@ class DocumentController extends Controller
             if (! CaseAccessService::canAccess($caseId, $user)) {
                 return response()->json(['error' => 'Case not found'], 404);
             }
-            $caseIds = [$caseId];
+            $query->where('case_id', $caseId);
         } else {
-            $caseIds = CaseAccessService::accessibleCaseIds($user);
+            $query->whereIn('case_id', CaseAccessService::accessibleCaseIds($user));
         }
-
-        $query = Document::whereIn('case_id', $caseIds)->with('case:id,case_number');
 
         if ($q = $request->query('q')) {
             $query->whereFullText('file_name', $q);
         }
 
         $documents = $query->orderByDesc('created_at')
-            ->limit(500)
+            ->limit(1000)
             ->get();
 
-        return response()->json(
-            $documents->filter(fn (Document $d) => $this->canView($d, $user))
-                ->map(fn (Document $d) => [
-                    'publicId' => $d->public_id,
-                    'fileName' => $d->file_name,
-                    'documentType' => $d->document_type,
-                    'visibility' => $d->visibility,
-                    'uploadedBy' => $d->uploaded_by,
-                    'scanStatus' => $d->scan_status,
-                    'version' => $d->version,
-                    'createdAt' => $d->created_at,
-                    'caseId' => $d->case->id,
-                    'caseNumber' => $d->case->case_number,
-                ])->values()
-        );
+        return response()->json($documents->map(fn (Document $d) => [
+            'publicId' => $d->public_id,
+            'fileName' => $d->file_name,
+            'documentType' => $d->document_type,
+            'visibility' => $d->visibility,
+            'uploadedBy' => $d->uploaded_by,
+            'scanStatus' => $d->scan_status,
+            'version' => $d->version,
+            'createdAt' => $d->created_at,
+            'caseId' => $d->case->id,
+            'caseNumber' => $d->case->case_number,
+        ])->values());
     }
 
     public function show(Request $request, string $publicId)

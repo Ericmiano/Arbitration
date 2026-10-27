@@ -7,6 +7,7 @@ use App\Models\Document;
 use App\Models\DocumentShare;
 use App\Models\Party;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Shared with FilingController: a filing's document list is exactly the
@@ -59,5 +60,49 @@ class DocumentAccessService
         }
 
         return false;
+    }
+
+    /**
+     * The SQL form of canView() above, for listings that need to filter and
+     * paginate in the database rather than load a batch and discard rows
+     * in PHP - the document register previously did exactly that: a flat
+     * limit(500) before canView() was applied, so hidden documents could
+     * consume the whole page and a real page count never reflected what
+     * the caller could actually see (AAK Arbitration System Audit, A-17).
+     * Keep this in sync with canView() - same rules, SQL instead of PHP.
+     */
+    public static function scopeVisible(Builder $query, User $user): Builder
+    {
+        if ($user->isStaff()) {
+            return $query;
+        }
+
+        if ($user->role === 'arbitrator') {
+            $arbitrator = Arbitrator::where('user_id', $user->id)->first();
+            if (! $arbitrator) {
+                return $query->whereRaw('1 = 0');
+            }
+
+            // A real correlated subquery (no ->pluck() pre-fetch) - one
+            // query total, not one plus a round trip per caller.
+            return $query->where('visibility', '!=', 'uploader_only')
+                ->whereIn('case_id', $arbitrator->assignments()->whereIn('status', ['ongoing', 'completed'])->select('case_id'));
+        }
+
+        // role === 'party'
+        $party = Party::where('user_id', $user->id)->first();
+        if (! $party) {
+            return $query->whereRaw('1 = 0');
+        }
+        $partyCaseIds = $party->cases()->select('cases.id');
+        $sharedDocumentIds = DocumentShare::where('party_id', $party->id)->select('document_id');
+
+        return $query->where(function (Builder $q) use ($user, $sharedDocumentIds, $partyCaseIds) {
+            $q->where('uploaded_by', $user->id)
+                ->orWhereIn('id', $sharedDocumentIds)
+                ->orWhere(function (Builder $q2) use ($partyCaseIds) {
+                    $q2->where('visibility', 'shared_all_parties')->whereIn('case_id', $partyCaseIds);
+                });
+        });
     }
 }
