@@ -16,7 +16,7 @@ class ArbitrationCase extends Model
     protected $fillable = [
         'case_number', 'project_id', 'contract_id', 'dispute_value', 'currency', 'category', 'description',
         'basis', 'submission_agreement_doc_id', 'sla_tier', 'due_date', 'status', 'filed_at',
-        'concluded_at', 'outcome', 'outcome_detail', 'award_challenged', 'created_by',
+        'concluded_at', 'outcome', 'outcome_detail', 'award_challenged', 'award_challenge_resolution', 'created_by',
         'ai_suggested_category', 'ai_suggested_specializations', 'ai_scanned_at',
     ];
 

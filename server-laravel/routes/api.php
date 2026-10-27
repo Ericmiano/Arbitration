@@ -70,6 +70,7 @@ Route::middleware(['auth.session', 'throttle:api'])->group(function () {
     Route::post('/tribunals/{tribunalId}/members/{memberId}/decline', [TribunalController::class, 'declineMember']);
     Route::post('/tribunals/{tribunalId}/members/{memberId}/withdraw', [TribunalController::class, 'withdrawMember'])->middleware('role:admin,registrar,staff');
     Route::post('/cases/{caseId}/conclude', [TribunalController::class, 'conclude']);
+    Route::patch('/cases/{caseId}/award-challenge', [TribunalController::class, 'recordAwardChallengeResolution'])->middleware('role:admin,registrar,staff');
 
     // Filings - a formal procedural submission grouping a main document
     // with its exhibits. Plain /documents uploads keep working unchanged

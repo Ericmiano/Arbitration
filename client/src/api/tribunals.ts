@@ -47,3 +47,8 @@ export interface ConcludeCaseInput {
 export async function concludeCase(caseId: string, input: ConcludeCaseInput): Promise<void> {
   await apiClient.post(`/cases/${caseId}/conclude`, input);
 }
+
+/** Staff-only: records how a filed award challenge was actually decided - corrects the tribunal's already-recorded score rather than treating the filing itself as a finding. */
+export async function recordAwardChallengeResolution(caseId: string, resolution: 'upheld' | 'dismissed'): Promise<void> {
+  await apiClient.patch(`/cases/${caseId}/award-challenge`, { resolution });
+}

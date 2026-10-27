@@ -186,6 +186,7 @@ export interface Case {
   outcome: string | null;
   outcome_detail: string | null;
   award_challenged: boolean | null;
+  award_challenge_resolution: 'pending' | 'upheld' | 'dismissed' | null;
   parties: CaseParty[];
   assignments: AssignmentSummary[];
   /** The tribunal currently forming/constituted for this case, if any - at most one element. */

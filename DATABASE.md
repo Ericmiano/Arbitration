@@ -418,8 +418,25 @@ meaningful). Each history row is itself a weighted blend:
 **Responsiveness 45%** (did they keep posting `case_updates` at a
 reasonable cadence, not "did the case finish on time" - see the
 `case_updates` section above for why), **Outcome 40%** (award upheld vs.
-challenged vs. settled vs. withdrawn), **Workload 15%** (completed vs.
-withdrawn/reassigned ratio).
+challenged-and-upheld vs. settled vs. withdrawn), **Workload 15%**
+(completed vs. withdrawn/reassigned/removed ratio).
+
+Two fairness corrections (AAK Arbitration System Audit, A-18):
+- **A recusal doesn't count against workload at all.** `assignments.status`
+  distinguishes `recused` from `withdrawn`/`removed` - stepping back once a
+  conflict surfaces is the responsible action, not a workload failure, so a
+  recused assignment is excluded from the workload ratio entirely (as if it
+  had never been made), not counted as unsuccessful.
+- **An award challenge only affects score once resolved, not from the
+  moment it's filed.** `cases.award_challenge_resolution`
+  (`pending`/`upheld`/`dismissed`) separates "a challenge exists" from "the
+  challenge succeeded" - the outcome component scores as unchallenged while
+  `pending` or `null`, and only drops once `upheld`. Since a challenge is
+  typically decided after the case (and its score) were already recorded,
+  `ScoringService::rescoreAfterChallengeResolution()` corrects the existing
+  `arbitrator_score_history` row and the arbitrator's displayed score in
+  place when the resolution comes in - it never appends a second history
+  row or double-counts `cases_closed_count` for the same case.
 
 ## Search infrastructure
 

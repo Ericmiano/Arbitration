@@ -425,10 +425,15 @@ class TribunalController extends Controller
         DB::transaction(function () use ($tribunal, $member, $data, $case) {
             $member->update(['status' => $data['status'], 'notes' => $data['reason']]);
 
-            \App\Models\Assignment::where('case_id', $case->id)
+            // The assignment now carries the same specific reason as the
+            // seat itself (withdrawn/recused/removed), not a blanket
+            // 'withdrawn' - ScoringService relies on that distinction to
+            // not penalize workload for a recusal (AAK Arbitration System
+            // Audit, A-18).
+            Assignment::where('case_id', $case->id)
                 ->where('arbitrator_id', $member->arbitrator_id)
                 ->where('status', 'ongoing')
-                ->update(['status' => 'withdrawn', 'withdrawal_reason' => $data['reason']]);
+                ->update(['status' => $data['status'], 'withdrawal_reason' => $data['reason']]);
 
             if ($tribunal->activeMembers()->count() === 0) {
                 $tribunal->update(['status' => 'dissolved', 'dissolved_at' => now()]);
@@ -525,6 +530,7 @@ class TribunalController extends Controller
                 'outcome' => $data['outcome'],
                 'outcome_detail' => $data['outcomeDetail'] ?? null,
                 'award_challenged' => $data['awardChallenged'] ?? false,
+                'award_challenge_resolution' => ($data['awardChallenged'] ?? false) ? 'pending' : null,
             ]);
 
             // Inside the same transaction as the case/tribunal/assignment
@@ -573,5 +579,52 @@ class TribunalController extends Controller
             'outcomeScore' => (float) $h->outcome_component,
             'workloadScore' => (float) $h->workload_component,
         ])->all();
+    }
+
+    /**
+     * Records how a filed award challenge was actually decided - staff
+     * only, since this reflects a real procedural/legal outcome, not
+     * something self-reported. Corrects every tribunal member's already-
+     * recorded score for this case (ScoringService::
+     * rescoreAfterChallengeResolution()) rather than treating "challenge
+     * filed" itself as the finding (AAK Arbitration System Audit, A-18).
+     */
+    public function recordAwardChallengeResolution(Request $request, string $caseId): JsonResponse
+    {
+        $id = Ids::parse($caseId);
+        try {
+            $data = $request->validate(['resolution' => ['required', 'in:upheld,dismissed']]);
+        } catch (ValidationException) {
+            return response()->json(['error' => 'resolution must be "upheld" or "dismissed"'], 400);
+        }
+        if ($id === null) {
+            return response()->json(['error' => 'Invalid case id'], 400);
+        }
+
+        $case = ArbitrationCase::find($id);
+        if (! $case || $case->status !== 'concluded' || $case->outcome !== 'award_issued' || ! $case->award_challenged) {
+            return response()->json(['error' => 'This case has no award challenge to resolve'], 400);
+        }
+        if (in_array($case->award_challenge_resolution, ['upheld', 'dismissed'], true)) {
+            return response()->json(['error' => 'This challenge has already been resolved'], 400);
+        }
+
+        $case->update(['award_challenge_resolution' => $data['resolution']]);
+
+        // Every member of the tribunal that decided the case, not just one -
+        // a panel decides collectively, same reasoning as conclude() itself.
+        $memberArbitratorIds = Assignment::where('case_id', $id)->where('status', 'completed')->pluck('arbitrator_id');
+        $scores = [];
+        foreach ($memberArbitratorIds as $arbitratorId) {
+            $result = ScoringService::rescoreAfterChallengeResolution((int) $arbitratorId, $id);
+            if ($result !== null) {
+                $scores[] = $result;
+            }
+        }
+
+        AuditService::log(Auth::id(), 'award_challenge_resolved', 'case', $id, ['resolution' => $data['resolution']], $request->ip());
+        CaseTimelineService::log($id, 'award_challenge_resolved', Auth::id(), 'Award challenge '.$data['resolution'], referenceType: 'case', referenceId: $id);
+
+        return response()->json(['message' => 'Award challenge '.$data['resolution'], 'scores' => $scores]);
     }
 }

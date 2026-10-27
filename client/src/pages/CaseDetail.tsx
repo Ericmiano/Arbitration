@@ -24,7 +24,15 @@ import {
   uploadDocumentVersion,
 } from '../api/documents';
 import { listHearings, scheduleHearing, updateHearing } from '../api/hearings';
-import { acceptMember, appointMember, concludeCase, createTribunal, declineMember, withdrawMember } from '../api/tribunals';
+import {
+  acceptMember,
+  appointMember,
+  concludeCase,
+  createTribunal,
+  declineMember,
+  recordAwardChallengeResolution,
+  withdrawMember,
+} from '../api/tribunals';
 import { PartyCaseView } from '../components/PartyCaseView';
 import { useBreadcrumb } from '../context/BreadcrumbContext';
 import { useAuth } from '../context/AuthContext';
@@ -238,9 +246,14 @@ export function CaseDetail() {
       concludeCase(caseId, {
         outcome: form.get('outcome') as 'award_issued' | 'settled' | 'withdrawn',
         outcomeDetail: String(form.get('outcomeDetail') || ''),
-        awardChallenged: false,
+        awardChallenged: form.get('awardChallenged') === 'on',
       }),
     );
+  }
+
+  async function handleRecordChallengeResolution(resolution: 'upheld' | 'dismissed') {
+    if (!caseId) return;
+    await withAsyncAction(() => recordAwardChallengeResolution(caseId, resolution));
   }
 
   async function handleDecideExtension(extensionId: string, decision: 'approved' | 'rejected') {
@@ -568,11 +581,50 @@ export function CaseDetail() {
                     rows={3}
                     className="mt-8 w-full border border-rule bg-transparent p-8 text-13 outline-none"
                   />
+                  <label className="mt-8 flex items-center gap-8 text-13">
+                    <input type="checkbox" name="awardChallenged" />
+                    Award has been formally challenged
+                  </label>
                   <button type="submit" className="mt-8 min-h-[31px] px-14 bg-red border-0 text-white text-12.5 font-medium cursor-pointer hover:bg-red-hover">
                     Mark concluded
                   </button>
                 </form>
               )}
+
+              {caseRecord.status === 'concluded' && caseRecord.award_challenged &&
+                (caseRecord.award_challenge_resolution === 'pending' || caseRecord.award_challenge_resolution === null) &&
+                isStaff && (
+                <div className="mt-20 pt-16 border-t border-rule max-w-[420px]">
+                  <div className="font-mono text-9.5 tracking-[0.12em] text-muted">AWARD CHALLENGE - AWAITING RESOLUTION</div>
+                  <p className="mt-6 text-13 text-ink-2">
+                    This award was recorded as challenged. The arbitrator's score reflects an unchallenged outcome until this
+                    is resolved - filing a challenge isn't itself a finding against them.
+                  </p>
+                  <div className="mt-10 flex gap-10">
+                    <button
+                      type="button"
+                      onClick={() => handleRecordChallengeResolution('dismissed')}
+                      className="min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band"
+                    >
+                      Challenge dismissed
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRecordChallengeResolution('upheld')}
+                      className="min-h-[31px] px-14 bg-red border-0 text-white text-12.5 font-medium cursor-pointer hover:bg-red-hover"
+                    >
+                      Challenge upheld
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {caseRecord.status === 'concluded' &&
+                (caseRecord.award_challenge_resolution === 'upheld' || caseRecord.award_challenge_resolution === 'dismissed') && (
+                  <div className="mt-20 pt-16 border-t border-rule max-w-[420px] font-mono text-10.5 tracking-[0.08em] text-muted uppercase">
+                    Award challenge {caseRecord.award_challenge_resolution}
+                  </div>
+                )}
             </div>
           ) : assignment ? (
             // A case whose arbitrator predates the tribunal model on it (or

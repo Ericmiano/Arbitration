@@ -43,10 +43,15 @@ class ScoringService
     {
         $arbitrator = Arbitrator::where('id', $arbitratorId)->lockForUpdate()->firstOrFail();
 
-        $allAssignments = $arbitrator->assignments()->with('case:id,outcome,award_challenged')->get();
+        $allAssignments = $arbitrator->assignments()->with('case:id,outcome,award_challenged,award_challenge_resolution')->get();
 
         $completedAssignments = $allAssignments->filter(fn ($a) => $a->status === 'completed' && $a->completed_at !== null);
-        $withdrawnOrReassigned = $allAssignments->filter(fn ($a) => in_array($a->status, ['withdrawn', 'reassigned'], true));
+        // 'recused' is deliberately excluded here (and from the workload
+        // denominator below): stepping back once a conflict surfaces is the
+        // responsible action, not a workload failure, so it shouldn't count
+        // against the arbitrator at all - as if the assignment had never
+        // been made (AAK Arbitration System Audit, A-18).
+        $withdrawnOrReassigned = $allAssignments->filter(fn ($a) => in_array($a->status, ['withdrawn', 'reassigned', 'removed'], true));
 
         $responsivenessScore = $completedAssignments->isEmpty()
             ? self::NEUTRAL_BASELINE
@@ -98,6 +103,60 @@ class ScoringService
     }
 
     /**
+     * Corrects a case's already-recorded score history after its award
+     * challenge is resolved - a challenge is typically raised and decided
+     * after the case concluded (and was already scored, via recalculate()
+     * above, under the "not yet resolved" treatment). This updates that
+     * same history row in place and recomputes the arbitrator's displayed
+     * rolling score from the corrected value; it never appends a new
+     * history row or touches cases_closed_count, since the case was
+     * already counted once, at conclusion (AAK Arbitration System Audit, A-18).
+     *
+     * @return array{score: float, responsivenessScore: float, outcomeScore: float, workloadScore: float}|null null if there's no original history row to correct (shouldn't happen for a case concluded through the normal flow)
+     */
+    public static function rescoreAfterChallengeResolution(int $arbitratorId, int $caseId): ?array
+    {
+        return DB::transaction(function () use ($arbitratorId, $caseId) {
+            $arbitrator = Arbitrator::where('id', $arbitratorId)->lockForUpdate()->firstOrFail();
+
+            $history = ArbitratorScoreHistory::where('arbitrator_id', $arbitratorId)->where('case_id', $caseId)->first();
+            if (! $history) {
+                return null;
+            }
+
+            $case = \App\Models\ArbitrationCase::find($caseId);
+            $correctedOutcomeScore = $case ? self::outcomeScoreForCase($case) : (float) $history->outcome_component;
+
+            $correctedRawScore = self::WEIGHT_RESPONSIVENESS * (float) $history->responsiveness_component
+                + self::WEIGHT_OUTCOME * $correctedOutcomeScore
+                + self::WEIGHT_WORKLOAD * (float) $history->workload_component;
+
+            $history->update([
+                'outcome_component' => self::round2($correctedOutcomeScore),
+                'score' => self::round2($correctedRawScore),
+            ]);
+
+            $displayedScore = (float) $arbitrator->score;
+            if ($arbitrator->cases_closed_count >= self::MIN_CASES_FOR_REAL_SCORE) {
+                $recentHistory = ArbitratorScoreHistory::where('arbitrator_id', $arbitratorId)
+                    ->orderByDesc('calculated_at')
+                    ->take(self::ROLLING_WINDOW)
+                    ->pluck('score');
+                $displayedScore = self::round2(self::average($recentHistory->map(fn ($s) => (float) $s)->all()));
+            }
+
+            $arbitrator->update(['score' => $displayedScore, 'score_updated_at' => now()]);
+
+            return [
+                'score' => $displayedScore,
+                'responsivenessScore' => (float) $history->responsiveness_component,
+                'outcomeScore' => $correctedOutcomeScore,
+                'workloadScore' => (float) $history->workload_component,
+            ];
+        });
+    }
+
+    /**
      * Measures whether the arbitrator kept parties/staff informed while the
      * case was open - not whether the case itself finished quickly, which
      * often depends on factors outside their control (party delays, case
@@ -142,11 +201,28 @@ class ScoringService
     private static function outcomeScoreForCase($case): float
     {
         return match ($case->outcome) {
-            'award_issued' => $case->award_challenged ? 40 : 100,
+            'award_issued' => self::awardOutcomeScore($case),
             'settled' => 85,
             'withdrawn' => 60,
             default => 70, // outcome not recorded yet - neutral, shouldn't normally happen at recalculation time
         };
+    }
+
+    /**
+     * A challenge being filed isn't a finding against the arbitrator - only
+     * one actually upheld is. Null and 'pending' both score as unchallenged
+     * until a resolution says otherwise, so a case doesn't get penalized
+     * the moment a challenge is filed and only corrected later if it's
+     * dismissed (AAK Arbitration System Audit, A-18) - see
+     * rescoreAfterChallengeResolution() for the correction itself.
+     */
+    private static function awardOutcomeScore($case): float
+    {
+        if (! $case->award_challenged) {
+            return 100;
+        }
+
+        return $case->award_challenge_resolution === 'upheld' ? 40 : 100;
     }
 
     private static function average(array $values): float
