@@ -5,8 +5,10 @@ import { uploadDocument } from '../api/documents';
 import { listParties } from '../api/parties';
 import { listProjects } from '../api/projects';
 import { formatMoney } from '../lib/caseDisplay';
-import { Party, Project } from '../types';
+import { Case, Party, Project } from '../types';
 import { usePageTitle } from '../lib/usePageTitle';
+
+type UploadStatus = 'pending' | 'uploading' | 'succeeded' | 'failed';
 
 const DOCUMENT_TYPES: Record<string, string> = {
   contract_copy: 'Contract copy',
@@ -57,6 +59,12 @@ export function NewCase() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Set once the case itself is created - from that point on, a failed
+  // attachment must never trigger creating a second case to retry; this id
+  // is reused for every retry instead (AAK Arbitration System Audit, A-20).
+  const [createdCase, setCreatedCase] = useState<Case | null>(null);
+  const [docStatuses, setDocStatuses] = useState<Record<string, UploadStatus>>({});
+
   useEffect(() => {
     listParties().then(setParties);
     listProjects().then(setProjects);
@@ -84,10 +92,23 @@ export function NewCase() {
     setReviewing(true);
   }
 
+  /** Uploads one staged document against the already-created case, tracking its status for the receipt view below. */
+  async function uploadOneDocument(caseId: string, doc: StagedDocument) {
+    setDocStatuses((s) => ({ ...s, [doc.id]: 'uploading' }));
+    try {
+      await uploadDocument(caseId, doc.documentType, doc.file);
+      setDocStatuses((s) => ({ ...s, [doc.id]: 'succeeded' }));
+      return true;
+    } catch {
+      setDocStatuses((s) => ({ ...s, [doc.id]: 'failed' }));
+      return false;
+    }
+  }
+
   async function handleConfirmSubmit() {
     setSubmitting(true);
     setError(null);
-    let created;
+    let created: Case;
     try {
       created = await createCase({
         projectId: projectId ? Number(projectId) : undefined,
@@ -109,17 +130,99 @@ export function NewCase() {
       return;
     }
 
-    // The case now exists - a failed attachment past this point must not
-    // block navigation (retrying here would create a second, duplicate
-    // case). Documents can always be added from the case page instead.
+    // The case now exists - everything past this point retries against
+    // this same id, never creates a second case.
+    setCreatedCase(created);
+
+    let allSucceeded = true;
     for (const doc of stagedDocs) {
-      try {
-        await uploadDocument(created.id, doc.documentType, doc.file);
-      } catch {
-        // best-effort; the user still lands on the case either way
-      }
+      const ok = await uploadOneDocument(created.id, doc);
+      allSucceeded = allSucceeded && ok;
     }
-    navigate(`/cases/${created.id}`);
+
+    setSubmitting(false);
+    // Only skip straight to the case when every attachment actually made
+    // it - a failure stays on this screen with its own status and a retry
+    // action, instead of silently landing the user on the case with no
+    // sign anything was dropped.
+    if (allSucceeded) {
+      navigate(`/cases/${created.id}`);
+    }
+  }
+
+  async function handleRetryFailedUploads() {
+    if (!createdCase) return;
+    setSubmitting(true);
+    const failed = stagedDocs.filter((d) => docStatuses[d.id] === 'failed');
+    for (const doc of failed) {
+      await uploadOneDocument(createdCase.id, doc);
+    }
+    setSubmitting(false);
+  }
+
+  if (createdCase) {
+    const anyFailed = stagedDocs.some((d) => docStatuses[d.id] === 'failed');
+    const anyInFlight = stagedDocs.some((d) => docStatuses[d.id] === 'uploading' || docStatuses[d.id] === 'pending');
+
+    return (
+      <div className="bg-sheet border border-ink max-w-[720px]">
+        <div className="px-24 pt-22 pb-18 border-b border-ink">
+          <h1 className="m-0 text-27 font-semibold tracking-[-0.025em]">
+            {anyFailed ? 'Case filed - some attachments failed' : 'Case filed'}
+          </h1>
+          <div className="mt-8 font-mono text-10.5 tracking-[0.1em] text-muted">{createdCase.case_number}</div>
+        </div>
+
+        <div className="px-24 py-20 flex flex-col gap-16">
+          {stagedDocs.length > 0 && (
+            <div>
+              <div className="font-mono text-10.5 tracking-[0.1em] text-muted uppercase mb-8">Documents</div>
+              <ul className="m-0 pl-0 list-none flex flex-col gap-6">
+                {stagedDocs.map((d) => {
+                  const status = docStatuses[d.id] ?? 'pending';
+                  const label =
+                    status === 'uploading' ? 'Uploading…' : status === 'failed' ? 'Failed' : status === 'succeeded' ? 'Uploaded' : 'Pending';
+                  return (
+                    <li key={d.id} className="text-13 flex gap-8 items-baseline">
+                      <span className="font-medium">{d.file.name}</span>
+                      <span className={`font-mono text-10.5 uppercase ${status === 'failed' ? 'text-red' : 'text-muted'}`}>{label}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          {anyFailed && (
+            <p role="alert" className="text-13 text-red">
+              The case itself was filed successfully ({createdCase.case_number}) - only the files above marked "Failed" didn't attach. Retry
+              them, or continue and add them from the case page afterwards.
+            </p>
+          )}
+
+          <div className="flex gap-12">
+            {anyFailed && (
+              <button
+                type="button"
+                onClick={handleRetryFailedUploads}
+                disabled={submitting}
+                className="min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band disabled:cursor-not-allowed"
+              >
+                {submitting ? 'Retrying...' : 'Retry failed uploads'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => navigate(`/cases/${createdCase.id}`)}
+              disabled={anyInFlight}
+              className="min-h-[31px] px-14 py-6 bg-red border-0 text-white text-12.5 font-medium cursor-pointer hover:bg-red-hover disabled:cursor-not-allowed disabled:bg-red-hover"
+            >
+              Continue to case
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (reviewing) {
