@@ -31,10 +31,16 @@ export function GlobalSearch() {
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
+  // Bumped each time a search actually fires - a response only gets applied
+  // if it's still the most recent one in flight, so a slow earlier request
+  // can't land after and overwrite what a later keystroke already showed
+  // (AAK Arbitration System Audit, A-25).
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
     const q = query.trim();
     if (!q) {
+      requestIdRef.current += 1;
       setGroups([]);
       setOpen(false);
       setHighlighted(-1);
@@ -42,6 +48,7 @@ export function GlobalSearch() {
     }
 
     const timer = setTimeout(() => {
+      const thisRequestId = ++requestIdRef.current;
       // Cases and documents are visible to every role (each already scoped
       // server-side to what that account can see); arbitrators and parties
       // are staff-only, matching the role gates on their /arbitrators and
@@ -93,6 +100,7 @@ export function GlobalSearch() {
       }
 
       Promise.all(requests).then((results) => {
+        if (requestIdRef.current !== thisRequestId) return; // a newer search has since started
         setGroups(results.filter((g) => g.items.length > 0));
         setOpen(true);
         setHighlighted(-1);
