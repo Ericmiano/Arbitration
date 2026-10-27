@@ -111,6 +111,8 @@ Route::middleware(['auth.session', 'throttle:api'])->group(function () {
     Route::get('/documents', [DocumentController::class, 'index']);
     Route::get('/documents/{publicId}', [DocumentController::class, 'show']);
     Route::post('/documents/{publicId}/versions', [DocumentController::class, 'storeVersion'])->middleware('throttle:uploads');
+    Route::get('/documents/{publicId}/versions', [DocumentController::class, 'listVersions']);
+    Route::get('/documents/{publicId}/versions/{versionNumber}', [DocumentController::class, 'downloadVersion']);
     Route::patch('/documents/{publicId}/visibility', [DocumentController::class, 'updateVisibility'])->middleware('role:admin,registrar,staff');
 
     // Hearings

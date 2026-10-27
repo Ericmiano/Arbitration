@@ -13,6 +13,7 @@ use App\Support\Ids;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -128,7 +129,9 @@ class DocumentController extends Controller
         }
 
         $user = Auth::user();
-        if (! $this->canView($document, $user)) {
+        // Being able to view a document isn't the same as being authorized
+        // to replace it (AAK Arbitration System Audit, A-03).
+        if (! DocumentAccessService::canUploadNewVersion($document, $user)) {
             return response()->json(['error' => 'Forbidden'], 403);
         }
 
@@ -150,6 +153,12 @@ class DocumentController extends Controller
             $data = ['changeReason' => null];
         }
 
+        // A fresh, independently-addressable storage key for every version -
+        // never reused, never overwritten. The superseded file stays on
+        // disk forever at its own existing storage_path (no unlink here
+        // anymore): this is the only thing that makes document_versions'
+        // stored checksum/path actually mean something later (AAK
+        // Arbitration System Audit, A-03).
         $storedName = Str::uuid()->toString().'.'.$file->getClientOriginalExtension();
         $destination = config('app.document_storage_path');
         $file->move($destination, $storedName);
@@ -157,31 +166,28 @@ class DocumentController extends Controller
         $checksum = hash_file('sha256', $absolutePath);
         $newFileSize = filesize($absolutePath);
 
-        DocumentVersion::create([
-            'document_id' => $document->id,
-            'version_number' => $document->version,
-            'storage_path' => $document->storage_path,
-            'checksum_sha256' => $document->checksum_sha256,
-            'file_size' => $document->file_size,
-            'uploaded_by' => $document->uploaded_by,
-            'uploaded_at' => $document->created_at,
-            'change_reason' => null,
-        ]);
+        DB::transaction(function () use ($document, $data, $storedName, $mimeType, $checksum, $newFileSize) {
+            DocumentVersion::create([
+                'document_id' => $document->id,
+                'version_number' => $document->version,
+                'storage_path' => $document->storage_path,
+                'checksum_sha256' => $document->checksum_sha256,
+                'file_size' => $document->file_size,
+                'scan_status' => $document->scan_status,
+                'uploaded_by' => $document->uploaded_by,
+                'uploaded_at' => $document->created_at,
+                'change_reason' => $data['changeReason'] ?? null,
+            ]);
 
-        $oldAbsolutePath = $destination.DIRECTORY_SEPARATOR.$document->storage_path;
-
-        $document->update([
-            'storage_path' => $storedName,
-            'mime_type' => $mimeType,
-            'file_size' => $newFileSize,
-            'checksum_sha256' => $checksum,
-            'version' => $document->version + 1,
-            'scan_status' => 'pending',
-        ]);
-
-        if (is_file($oldAbsolutePath)) {
-            unlink($oldAbsolutePath);
-        }
+            $document->update([
+                'storage_path' => $storedName,
+                'mime_type' => $mimeType,
+                'file_size' => $newFileSize,
+                'checksum_sha256' => $checksum,
+                'version' => $document->version + 1,
+                'scan_status' => 'pending',
+            ]);
+        });
 
         AuditService::log($user->id, 'document_version_uploaded', 'document', $document->id, ['version' => $document->version], $request->ip());
         CaseTimelineService::log(
@@ -197,6 +203,73 @@ class DocumentController extends Controller
             'fileName' => $document->file_name,
             'version' => $document->version,
         ]);
+    }
+
+    /** The full version history for a document - same visibility rule as the document itself (AAK Arbitration System Audit, A-03). */
+    public function listVersions(string $publicId): JsonResponse
+    {
+        $document = Document::where('public_id', $publicId)->first();
+        if (! $document) {
+            return response()->json(['error' => 'Document not found'], 404);
+        }
+        if (! DocumentAccessService::canView($document, Auth::user())) {
+            return response()->json(['error' => 'Forbidden'], 403);
+        }
+
+        $versions = DocumentVersion::where('document_id', $document->id)
+            ->orderByDesc('version_number')
+            ->get()
+            ->map(fn (DocumentVersion $v) => [
+                'version' => $v->version_number,
+                'fileSize' => $v->file_size,
+                'checksumSha256' => $v->checksum_sha256,
+                'scanStatus' => $v->scan_status,
+                'uploadedBy' => $v->uploaded_by,
+                'uploadedAt' => $v->uploaded_at,
+                'changeReason' => $v->change_reason,
+                'current' => false,
+            ]);
+
+        return response()->json($versions->prepend([
+            'version' => $document->version,
+            'fileSize' => $document->file_size,
+            'checksumSha256' => $document->checksum_sha256,
+            'scanStatus' => $document->scan_status,
+            'uploadedBy' => $document->uploaded_by,
+            'uploadedAt' => $document->created_at,
+            'changeReason' => null,
+            'current' => true,
+        ]));
+    }
+
+    /** Downloads one specific archived version's original bytes - not the live document, which show() already serves. */
+    public function downloadVersion(Request $request, string $publicId, string $versionNumber)
+    {
+        $document = Document::where('public_id', $publicId)->first();
+        if (! $document) {
+            return response()->json(['error' => 'Document not found'], 404);
+        }
+        $user = Auth::user();
+        if (! DocumentAccessService::canView($document, $user)) {
+            return response()->json(['error' => 'Forbidden'], 403);
+        }
+
+        $version = DocumentVersion::where('document_id', $document->id)->where('version_number', (int) $versionNumber)->first();
+        if (! $version) {
+            return response()->json(['error' => 'Version not found'], 404);
+        }
+        if ($version->scan_status !== 'clean') {
+            return response()->json(['error' => $this->scanStatusMessage($version->scan_status)], 423);
+        }
+
+        $absolutePath = config('app.document_storage_path').DIRECTORY_SEPARATOR.$version->storage_path;
+        if (! is_file($absolutePath)) {
+            return response()->json(['error' => 'File is no longer available'], 410);
+        }
+
+        AuditService::log($user->id, 'document_version_downloaded', 'document', $document->id, ['version' => $version->version_number], $request->ip());
+
+        return response()->download($absolutePath, "v{$version->version_number}-{$document->file_name}");
     }
 
     /**

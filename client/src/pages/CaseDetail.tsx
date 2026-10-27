@@ -18,7 +18,10 @@ import {
 } from '../api/deadlines';
 import {
   documentDownloadUrl,
+  documentVersionDownloadUrl,
+  DocumentVersionSummary,
   listDocuments,
+  listDocumentVersions,
   updateDocumentVisibility,
   uploadDocument,
   uploadDocumentVersion,
@@ -84,6 +87,8 @@ export function CaseDetail() {
   const [filings, setFilings] = useState<Filing[]>([]);
   const [deadlines, setDeadlines] = useState<Deadline[]>([]);
   const [replacingDoc, setReplacingDoc] = useState<string | null>(null);
+  const [historyDoc, setHistoryDoc] = useState<string | null>(null);
+  const [versionHistory, setVersionHistory] = useState<Record<string, DocumentVersionSummary[]>>({});
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('Overview');
 
@@ -186,7 +191,23 @@ export function CaseDetail() {
     await withAsyncAction(async () => {
       await uploadDocumentVersion(publicId, file, reasonInput.value || undefined);
       setReplacingDoc(null);
+      setVersionHistory((h) => {
+        const { [publicId]: _stale, ...rest } = h;
+        return rest;
+      });
     });
+  }
+
+  async function handleToggleHistory(publicId: string) {
+    if (historyDoc === publicId) {
+      setHistoryDoc(null);
+      return;
+    }
+    setHistoryDoc(publicId);
+    if (!versionHistory[publicId]) {
+      const versions = await listDocumentVersions(publicId);
+      setVersionHistory((h) => ({ ...h, [publicId]: versions }));
+    }
   }
 
   async function handleVisibilityChange(publicId: string, visibility: string) {
@@ -749,16 +770,25 @@ export function CaseDetail() {
                       {doc.visibility.replace(/_/g, ' ').toUpperCase()}
                     </span>
                   )}
-                  {doc.version > 1 && (
-                    <span className="font-mono text-10 tracking-[0.09em] text-amber">V{doc.version}</span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setReplacingDoc(replacingDoc === doc.publicId ? null : doc.publicId)}
-                    className="ml-auto bg-transparent border-0 border-b border-ink py-2 text-11.5 cursor-pointer hover:text-red hover:border-red"
-                  >
-                    Replace
-                  </button>
+                  {doc.version > 1 && <span className="font-mono text-10 tracking-[0.09em] text-amber">V{doc.version}</span>}
+                  <div className="ml-auto flex gap-10">
+                    {doc.version > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleHistory(doc.publicId)}
+                        className="bg-transparent border-0 border-b border-ink py-2 text-11.5 cursor-pointer hover:text-red hover:border-red"
+                      >
+                        {historyDoc === doc.publicId ? 'Hide history' : 'History'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setReplacingDoc(replacingDoc === doc.publicId ? null : doc.publicId)}
+                      className="bg-transparent border-0 border-b border-ink py-2 text-11.5 cursor-pointer hover:text-red hover:border-red"
+                    >
+                      Replace
+                    </button>
+                  </div>
                   <span className="basis-full text-12 text-muted">
                     {new Date(doc.createdAt).toLocaleString()} ·{' '}
                     <a href={documentDownloadUrl(doc.publicId)}>Download</a>
@@ -781,6 +811,36 @@ export function CaseDetail() {
                       Upload new version
                     </button>
                   </form>
+                )}
+
+                {historyDoc === doc.publicId && (
+                  <div className="mt-8 p-10 bg-band-alt max-w-[520px]">
+                    {!versionHistory[doc.publicId] ? (
+                      <p className="m-0 text-12 text-muted">Loading version history...</p>
+                    ) : (
+                      <ul className="m-0 pl-0 list-none flex flex-col gap-6">
+                        {versionHistory[doc.publicId].map((v) => (
+                          <li key={v.version} className="text-12 flex flex-wrap items-baseline gap-x-8 gap-y-2">
+                            <span className="font-mono text-10.5 tracking-[0.06em] text-muted-2">
+                              {v.current ? 'CURRENT' : `V${v.version}`}
+                            </span>
+                            <span className="text-muted">{new Date(v.uploadedAt).toLocaleString()}</span>
+                            {v.changeReason && <span className="text-ink-2">· {v.changeReason}</span>}
+                            {v.scanStatus === 'clean' ? (
+                              <a
+                                href={v.current ? documentDownloadUrl(doc.publicId) : documentVersionDownloadUrl(doc.publicId, v.version)}
+                                className="text-red font-medium"
+                              >
+                                Download
+                              </a>
+                            ) : (
+                              <span className="text-muted-2 uppercase font-mono text-10">{v.scanStatus}</span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
                 )}
               </div>
             ))}

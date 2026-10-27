@@ -43,7 +43,7 @@ export function documentDownloadUrl(publicId: string): string {
   return `${base}/documents/${publicId}`;
 }
 
-/** Replaces a document with a new version in place - the public_id and download link stay the same; the old version is archived. */
+/** Replaces a document with a new version in place - the public_id and download link stay the same; the old version is archived (its bytes are kept forever, not deleted - see listDocumentVersions/documentVersionDownloadUrl). */
 export async function uploadDocumentVersion(
   publicId: string,
   file: File,
@@ -57,4 +57,26 @@ export async function uploadDocumentVersion(
     headers: { 'Content-Type': 'multipart/form-data' },
   });
   return data;
+}
+
+export interface DocumentVersionSummary {
+  version: number;
+  fileSize: number;
+  checksumSha256: string;
+  scanStatus: 'pending' | 'clean' | 'infected' | 'error';
+  uploadedBy: string;
+  uploadedAt: string;
+  changeReason: string | null;
+  current: boolean;
+}
+
+/** Every version of a document, newest first, including the current one - every version's bytes are kept forever, not just its metadata. */
+export async function listDocumentVersions(publicId: string): Promise<DocumentVersionSummary[]> {
+  const { data } = await apiClient.get(`/documents/${publicId}/versions`);
+  return data;
+}
+
+export function documentVersionDownloadUrl(publicId: string, version: number): string {
+  const base = apiClient.defaults.baseURL ?? '';
+  return `${base}/documents/${publicId}/versions/${version}`;
 }

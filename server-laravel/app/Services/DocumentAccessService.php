@@ -105,4 +105,20 @@ class DocumentAccessService
                 });
         });
     }
+
+    /**
+     * Separate from canView(): being able to see a document is not the
+     * same as being authorized to replace it. Only the original uploader
+     * or staff may push a new version - a party with explicit/blanket
+     * view access to someone else's evidence could otherwise silently
+     * replace it (AAK Arbitration System Audit, A-03).
+     */
+    public static function canUploadNewVersion(Document $document, User $user): bool
+    {
+        if ($user->isStaff()) {
+            return true;
+        }
+
+        return (int) $document->uploaded_by === (int) $user->id;
+    }
 }

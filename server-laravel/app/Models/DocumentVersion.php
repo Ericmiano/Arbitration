@@ -13,7 +13,7 @@ class DocumentVersion extends Model
 
     protected $fillable = [
         'document_id', 'version_number', 'storage_path', 'checksum_sha256',
-        'file_size', 'uploaded_by', 'uploaded_at', 'change_reason',
+        'file_size', 'scan_status', 'uploaded_by', 'uploaded_at', 'change_reason',
     ];
 
     protected function casts(): array
