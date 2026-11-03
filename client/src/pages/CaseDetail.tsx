@@ -70,7 +70,7 @@ function remainingSeats(tribunalType: 'sole' | 'panel', members: { role: Tribuna
   return remaining;
 }
 
-const TABS = ['Overview', 'Parties', 'Arbitrator', 'Documents', 'Filings & Deadlines', 'Hearings', 'Activity'] as const;
+const TABS = ['Overview', 'Parties', 'Arbitrator', 'Documents', 'Filings & Deadlines', 'Bundle', 'Hearings', 'Activity'] as const;
 type Tab = (typeof TABS)[number];
 const tabSlug = (t: Tab) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
@@ -919,6 +919,12 @@ export function CaseDetail() {
         </div>
       )}
 
+      {tab === 'Bundle' && (
+        <div id="case-tabpanel-bundle" role="tabpanel" aria-labelledby="case-tab-bundle" tabIndex={0} className="px-20 py-16">
+          <BundleView filings={filings} />
+        </div>
+      )}
+
       {tab === 'Hearings' && (
         <div id="case-tabpanel-hearings" role="tabpanel" aria-labelledby="case-tab-hearings" tabIndex={0} className="px-20 py-16">
           {isStaff && (
@@ -1135,6 +1141,83 @@ function CaseFilePreview({ documents, onViewAll }: { documents: DocumentSummary[
           </div>
         ))}
         {preview.length === 0 && <p className="py-10 text-13 text-muted">No documents uploaded yet.</p>}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A single compiled read of every accepted/pending filing and its exhibits
+ * in procedural order - the "hearing bundle" a tribunal would otherwise
+ * have to piece together themselves from the Filings tab's
+ * newest-submitted-first list. On-screen only, not an export: it's a view
+ * over data the case already has, not a new document format or a
+ * backend-generated artifact.
+ */
+function BundleView({ filings }: { filings: Filing[] }) {
+  // Chronological, earliest first - a bundle index is read in filing
+  // order, unlike the Filings tab (newest activity on top). Rejected
+  // filings were never accepted into the procedural record, so they don't
+  // belong in it.
+  const ordered = filings
+    .filter((f) => f.status !== 'rejected')
+    .slice()
+    .sort((a, b) => new Date(a.submitted_at).getTime() - new Date(b.submitted_at).getTime());
+
+  const exhibitCount = ordered.reduce(
+    (sum, f) => sum + f.documents.filter((d) => d.pivot.exhibit_number).length,
+    0,
+  );
+
+  if (ordered.length === 0) {
+    return <p className="text-13 text-muted">No accepted or pending filings yet - the bundle is empty until one is submitted.</p>;
+  }
+
+  return (
+    <div>
+      <div className="font-mono text-9.5 tracking-[0.12em] text-muted pb-16 border-b border-rule">
+        BUNDLE INDEX · {ordered.length} FILING{ordered.length === 1 ? '' : 'S'} · {exhibitCount} EXHIBIT{exhibitCount === 1 ? '' : 'S'}
+      </div>
+
+      <div className="mt-16 flex flex-col gap-18">
+        {ordered.map((f, i) => (
+          <div key={f.id} className="flex gap-14">
+            <span className="flex-[0_0_28px] font-mono text-13 text-muted pt-2">{i + 1}.</span>
+            <div className="flex-1 min-w-0">
+              <div className="flex flex-wrap items-baseline gap-x-12 gap-y-4">
+                <span className="text-14.5 font-semibold">{f.title}</span>
+                <span className="font-mono text-10 tracking-[0.09em] text-muted uppercase">
+                  {f.filing_type.replace(/_/g, ' ')}
+                </span>
+                <span
+                  className={`font-mono text-10 tracking-[0.08em] uppercase ${f.status === 'accepted' ? 'text-green' : 'text-amber'}`}
+                >
+                  {f.status}
+                </span>
+              </div>
+              <div className="mt-3 text-12 text-muted">
+                {f.party ? `${f.party.full_name} · ` : ''}
+                {new Date(f.submitted_at).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })}
+              </div>
+              {f.documents.length > 0 && (
+                <div className="mt-8 flex flex-col gap-4 pl-10 border-l-2 border-hairline">
+                  {f.documents.map((d) => (
+                    <div key={d.public_id} className="flex items-baseline gap-8 text-12.5">
+                      {d.pivot.exhibit_number ? (
+                        <span className="flex-[0_0_48px] font-mono text-10.5 text-ink-2 tracking-[0.04em]">
+                          {d.pivot.exhibit_number}
+                        </span>
+                      ) : (
+                        <span className="flex-[0_0_48px] font-mono text-10.5 text-muted-2 uppercase">Main</span>
+                      )}
+                      <span className="text-ink-2">{d.file_name}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );
