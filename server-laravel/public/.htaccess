@@ -1,16 +1,30 @@
 <IfModule mod_headers.c>
-    # Same-origin SPA + API (see routes/web.php's fallback route) - no
-    # third-party scripts/styles/fonts (IBM Plex is self-hosted under
-    # /fonts), and the API is called same-origin under /api, so connect-src
-    # never needs an external host the way a separately-hosted SPA would.
-    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
-    Header always set X-Content-Type-Options "nosniff"
-    Header always set X-Frame-Options "DENY"
-    Header always set Referrer-Policy "strict-origin-when-cross-origin"
-    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
-    # Only takes effect once served over HTTPS (AutoSSL) - browsers ignore it
-    # over plain HTTP, so it's safe to leave on even before the cert exists.
-    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+    # Security headers (CSP, X-Frame-Options, HSTS, ...) are NOT set here
+    # anymore - they used to live in this file, duplicating
+    # app/Http/Middleware/SecurityHeaders.php with a policy that had quietly
+    # drifted out of sync (this file's style-src had no 'unsafe-inline',
+    # silently CSP-blocking the two computed-height/width chart bars in
+    # Reports.tsx - since Apache's "Header always set" here replaces
+    # whatever the PHP response already sent, THIS file's copy was the one
+    # actually reaching the browser in production, not the app's). One
+    # source of truth now - see that middleware - rather than two policies
+    # that can disagree again.
+
+    # Vite content-hashes every filename under assets/ on each build (a
+    # changed file always ships under a new name) - safe to cache for a
+    # year; a deploy can never be stuck serving a stale version under an
+    # old, still-cached name. Scoped via the IS_HASHED_ASSET env var set
+    # below (<FilesMatch> only ever sees a bare filename, never a
+    # directory, so matching the assets/ prefix has to happen in the
+    # rewrite rule instead).
+    Header set Cache-Control "public, max-age=31536000, immutable" env=IS_HASHED_ASSET
+
+    # Fonts and favicons are plain static files, not content-hashed - a
+    # week balances meaningfully fewer repeat-visit requests against an
+    # update (a rare, deliberate change) actually propagating promptly.
+    <FilesMatch "\.(woff2?|ico)$">
+        Header set Cache-Control "public, max-age=604800"
+    </FilesMatch>
 </IfModule>
 
 <IfModule mod_rewrite.c>
@@ -19,6 +33,12 @@
     </IfModule>
 
     RewriteEngine On
+
+    # Flags a request under assets/ (Vite's hashed-filename output
+    # directory) so the Cache-Control rule above can apply to it
+    # specifically - "-" means no substitution, just set the env var and
+    # keep matching the rules below.
+    RewriteRule ^assets/ - [E=IS_HASHED_ASSET:1]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .

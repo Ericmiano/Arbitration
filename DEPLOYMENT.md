@@ -32,7 +32,12 @@ repo via `.cpanel.yml`, with nothing to install server-side.
 2. **PHP version**: cPanel → *Select PHP Version* → 8.2 or newer for that
    subdomain (matches `composer.json`'s `"php": "^8.2"`). Enable the
    `curl`, `fileinfo`, `gd`, `intl`, `mbstring`, `openssl`, `pdo_mysql`
-   extensions if they're off.
+   extensions if they're off, and confirm `opcache` is on too (it usually
+   is by default on cPanel's own PHP builds, but it's worth checking
+   explicitly - without it every request recompiles the whole framework
+   and app from source instead of reusing compiled bytecode, on top of
+   `config:cache`/`route:cache`/`event:cache` below, which only cache
+   Laravel's own bootstrap work, not PHP compilation itself).
 3. **MySQL**: create a database and a user (cPanel → *MySQL® Databases*),
    and note the credentials - they go in the live `.env`, never in git.
 4. **Git™ Version Control**: cPanel → *Git™ Version Control* → *Create*.
