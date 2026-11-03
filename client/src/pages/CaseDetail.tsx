@@ -92,6 +92,12 @@ export function CaseDetail() {
   const [versionHistory, setVersionHistory] = useState<Record<string, DocumentVersionSummary[]>>({});
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('Overview');
+  // True for the whole duration of any mutation on this page - every action
+  // button disables while it's set, so a click can't register twice while
+  // its own request (or someone else's, in another tab) is still in flight,
+  // and the click gets immediate visual feedback instead of nothing
+  // appearing to happen until the full reload() lands.
+  const [pending, setPending] = useState(false);
 
   function reload() {
     if (!caseId) return;
@@ -159,12 +165,15 @@ export function CaseDetail() {
 
   async function withAsyncAction(action: () => Promise<unknown>) {
     setError(null);
+    setPending(true);
     try {
       await action();
       reload();
     } catch (err) {
       const message = (err as { response?: { data?: { error?: unknown } } }).response?.data?.error;
       setError(typeof message === 'string' ? message : JSON.stringify(message ?? 'Action failed'));
+    } finally {
+      setPending(false);
     }
   }
 
@@ -455,7 +464,11 @@ export function CaseDetail() {
                   required
                   className="flex-1 border-0 border-b border-rule bg-transparent py-4 text-13 outline-none"
                 />
-                <button type="submit" className="min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band">
+                <button
+                  type="submit"
+                  disabled={pending}
+                  className="min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                >
                   Confirm
                 </button>
               </form>
@@ -471,15 +484,17 @@ export function CaseDetail() {
               <div className="mt-8 flex gap-8">
                 <button
                   type="button"
+                  disabled={pending}
                   onClick={() => handleCreateTribunal('sole')}
-                  className="min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band"
+                  className="min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   Sole arbitrator
                 </button>
                 <button
                   type="button"
+                  disabled={pending}
                   onClick={() => handleCreateTribunal('panel')}
-                  className="min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band"
+                  className="min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   3-member panel
                 </button>
@@ -521,15 +536,17 @@ export function CaseDetail() {
                         <span className="ml-auto flex gap-8">
                           <button
                             type="button"
+                            disabled={pending}
                             onClick={() => handleAcceptNomination(m.id)}
-                            className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band"
+                            className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                           >
                             Accept
                           </button>
                           <button
                             type="button"
+                            disabled={pending}
                             onClick={() => handleDeclineNomination(m.id)}
-                            className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band"
+                            className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                           >
                             Decline
                           </button>
@@ -538,8 +555,9 @@ export function CaseDetail() {
                       {isStaff && isMemberActive && !isPending && tribunal.status !== 'dissolved' && (
                         <button
                           type="button"
+                          disabled={pending}
                           onClick={() => handleWithdrawMember(m.id)}
-                          className="ml-auto min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band"
+                          className="ml-auto min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                         >
                           Withdraw
                         </button>
@@ -575,8 +593,9 @@ export function CaseDetail() {
                               <button
                                 key={role}
                                 type="button"
+                                disabled={pending}
                                 onClick={() => handleAppointMember(a.id, role)}
-                                className="min-h-[28px] px-12 border border-ink bg-transparent text-12 cursor-pointer hover:bg-band"
+                                className="min-h-[28px] px-12 border border-ink bg-transparent text-12 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                               >
                                 {tribunal.tribunal_type === 'sole' ? 'Appoint' : `Appoint as ${role.replace(/_/g, ' ')}`}
                               </button>
@@ -607,7 +626,11 @@ export function CaseDetail() {
                     <input type="checkbox" name="awardChallenged" />
                     Award has been formally challenged
                   </label>
-                  <button type="submit" className="mt-8 min-h-[31px] px-14 bg-red border-0 text-white text-12.5 font-medium cursor-pointer hover:bg-red-hover">
+                  <button
+                    type="submit"
+                    disabled={pending}
+                    className="mt-8 min-h-[31px] px-14 bg-red border-0 text-white text-12.5 font-medium cursor-pointer hover:bg-red-hover disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
                     Mark concluded
                   </button>
                 </form>
@@ -625,15 +648,17 @@ export function CaseDetail() {
                   <div className="mt-10 flex gap-10">
                     <button
                       type="button"
+                      disabled={pending}
                       onClick={() => handleRecordChallengeResolution('dismissed')}
-                      className="min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band"
+                      className="min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       Challenge dismissed
                     </button>
                     <button
                       type="button"
+                      disabled={pending}
                       onClick={() => handleRecordChallengeResolution('upheld')}
-                      className="min-h-[31px] px-14 bg-red border-0 text-white text-12.5 font-medium cursor-pointer hover:bg-red-hover"
+                      className="min-h-[31px] px-14 bg-red border-0 text-white text-12.5 font-medium cursor-pointer hover:bg-red-hover disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       Challenge upheld
                     </button>
@@ -672,7 +697,11 @@ export function CaseDetail() {
                 <div className="mt-8 flex flex-wrap gap-8">
                   <input name="reason" placeholder="Reason" required className="flex-1 border-0 border-b border-rule bg-transparent py-4 text-13 outline-none" />
                   <input name="requestedDueDate" type="date" required className="border-0 border-b border-rule bg-transparent py-4 text-13 outline-none" />
-                  <button type="submit" className="min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band">
+                  <button
+                    type="submit"
+                    disabled={pending}
+                    className="min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
                     Request
                   </button>
                 </div>
@@ -705,15 +734,17 @@ export function CaseDetail() {
                           <div className="mt-6 flex gap-8">
                             <button
                               type="button"
+                              disabled={pending}
                               onClick={() => handleDecideExtension(ext.id, 'approved')}
-                              className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band"
+                              className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                             >
                               Approve
                             </button>
                             <button
                               type="button"
+                              disabled={pending}
                               onClick={() => handleDecideExtension(ext.id, 'rejected')}
-                              className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band"
+                              className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                             >
                               Reject
                             </button>
@@ -742,7 +773,11 @@ export function CaseDetail() {
               <option value="other">Other</option>
             </select>
             <input name="file" type="file" required className="text-13" />
-            <button type="submit" className="min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band">
+            <button
+              type="submit"
+              disabled={pending}
+              className="min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+            >
               Upload
             </button>
           </form>
@@ -759,8 +794,9 @@ export function CaseDetail() {
                     <select
                       value={doc.visibility}
                       onChange={(e) => handleVisibilityChange(doc.publicId, e.target.value)}
+                      disabled={pending}
                       aria-label={`Visibility for ${doc.fileName}`}
-                      className="flex-[0_0_172px] font-mono text-10 tracking-[0.06em] text-muted-2 border border-rule bg-transparent py-2 px-4 uppercase"
+                      className="flex-[0_0_172px] font-mono text-10 tracking-[0.06em] text-muted-2 border border-rule bg-transparent py-2 px-4 uppercase disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       <option value="uploader_only">UPLOADER ONLY</option>
                       <option value="staff_arbitrator">STAFF &amp; ARBITRATOR</option>
@@ -808,7 +844,11 @@ export function CaseDetail() {
                       placeholder="Reason for the new version (optional)"
                       className="flex-1 min-w-[180px] border-0 border-b border-rule bg-transparent py-4 text-13 outline-none"
                     />
-                    <button type="submit" className="min-h-[29px] px-12 border border-ink bg-transparent text-12 cursor-pointer hover:bg-band">
+                    <button
+                      type="submit"
+                      disabled={pending}
+                      className="min-h-[29px] px-12 border border-ink bg-transparent text-12 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                    >
                       Upload new version
                     </button>
                   </form>
@@ -860,6 +900,7 @@ export function CaseDetail() {
               documents={documents}
               parties={caseRecord.parties}
               isStaff={isStaff}
+              pending={pending}
               onAction={withAsyncAction}
             />
           </div>
@@ -871,6 +912,7 @@ export function CaseDetail() {
               parties={caseRecord.parties}
               tribunalMembers={tribunal?.members ?? []}
               isStaff={isStaff}
+              pending={pending}
               onAction={withAsyncAction}
             />
           </div>
@@ -912,7 +954,11 @@ export function CaseDetail() {
                 rows={2}
                 className="border border-rule bg-transparent p-8 text-13 outline-none"
               />
-              <button type="submit" className="self-start min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band">
+              <button
+                type="submit"
+                disabled={pending}
+                className="self-start min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+              >
                 Schedule
               </button>
             </form>
@@ -952,15 +998,17 @@ export function CaseDetail() {
                       <span className="flex gap-8">
                         <button
                           type="button"
+                          disabled={pending}
                           onClick={() => handleHearingStatus(h.id, 'completed')}
-                          className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band"
+                          className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                         >
                           Mark completed
                         </button>
                         <button
                           type="button"
+                          disabled={pending}
                           onClick={() => handleHearingStatus(h.id, 'cancelled')}
-                          className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band"
+                          className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                         >
                           Cancel
                         </button>
@@ -1109,6 +1157,7 @@ function FilingsTab({
   documents,
   parties,
   isStaff,
+  pending,
   onAction,
 }: {
   caseId: string;
@@ -1116,6 +1165,7 @@ function FilingsTab({
   documents: DocumentSummary[];
   parties: Case['parties'];
   isStaff: boolean;
+  pending: boolean;
   onAction: (action: () => Promise<unknown>) => Promise<void>;
 }) {
   const [showForm, setShowForm] = useState(false);
@@ -1205,7 +1255,8 @@ function FilingsTab({
           )}
           <button
             type="submit"
-            className="self-start min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band"
+            disabled={pending}
+            className="self-start min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
           >
             Submit filing
           </button>
@@ -1230,18 +1281,20 @@ function FilingsTab({
                   <>
                     <button
                       type="button"
+                      disabled={pending}
                       onClick={() => onAction(() => decideFiling(f.id, 'accepted'))}
-                      className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band"
+                      className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       Accept
                     </button>
                     <button
                       type="button"
+                      disabled={pending}
                       onClick={() => {
                         const reason = window.prompt('Reason for rejecting this filing?');
                         if (reason) onAction(() => decideFiling(f.id, 'rejected', reason));
                       }}
-                      className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band"
+                      className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       Reject
                     </button>
@@ -1299,7 +1352,11 @@ function FilingsTab({
                     </option>
                   ))}
                 </select>
-                <button type="submit" className="min-h-[29px] px-12 border border-ink bg-transparent text-12 cursor-pointer hover:bg-band">
+                <button
+                  type="submit"
+                  disabled={pending}
+                  className="min-h-[29px] px-12 border border-ink bg-transparent text-12 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                >
                   Attach
                 </button>
               </form>
@@ -1320,6 +1377,7 @@ function DeadlinesTab({
   parties,
   tribunalMembers,
   isStaff,
+  pending,
   onAction,
 }: {
   caseId: string;
@@ -1327,6 +1385,7 @@ function DeadlinesTab({
   parties: Case['parties'];
   tribunalMembers: Array<{ id: string; arbitrator: { full_name: string } }>;
   isStaff: boolean;
+  pending: boolean;
   onAction: (action: () => Promise<unknown>) => Promise<void>;
 }) {
   const [showForm, setShowForm] = useState(false);
@@ -1411,7 +1470,11 @@ function DeadlinesTab({
             )}
           </div>
           <textarea name="description" rows={2} placeholder="Description (optional)" className="border border-rule bg-sheet p-8 text-13 outline-none" />
-          <button type="submit" className="self-start min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band">
+          <button
+            type="submit"
+            disabled={pending}
+            className="self-start min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+          >
             Set deadline
           </button>
         </form>
@@ -1439,16 +1502,18 @@ function DeadlinesTab({
                 <span className="ml-auto flex gap-8">
                   <button
                     type="button"
+                    disabled={pending}
                     onClick={() => onAction(() => updateDeadlineStatus(d.id, 'completed'))}
-                    className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band"
+                    className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     Mark completed
                   </button>
                   {isStaff && (
                     <button
                       type="button"
+                      disabled={pending}
                       onClick={() => onAction(() => updateDeadlineStatus(d.id, 'waived'))}
-                      className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band"
+                      className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       Waive
                     </button>
@@ -1478,15 +1543,17 @@ function DeadlinesTab({
                     <span className="ml-auto flex gap-8">
                       <button
                         type="button"
+                        disabled={pending}
                         onClick={() => onAction(() => decideDeadlineExtension(d.id, ext.id, 'approved'))}
-                        className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band"
+                        className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                       >
                         Approve
                       </button>
                       <button
                         type="button"
+                        disabled={pending}
                         onClick={() => onAction(() => decideDeadlineExtension(d.id, ext.id, 'rejected'))}
-                        className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band"
+                        className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                       >
                         Reject
                       </button>
@@ -1508,7 +1575,11 @@ function DeadlinesTab({
                   <span className="font-mono text-9.5 text-muted">REASON</span>
                   <input name="reason" required className="border-0 border-b border-rule bg-transparent py-4 text-13 outline-none" />
                 </label>
-                <button type="submit" className="min-h-[29px] px-12 border border-ink bg-transparent text-12 cursor-pointer hover:bg-band">
+                <button
+                  type="submit"
+                  disabled={pending}
+                  className="min-h-[29px] px-12 border border-ink bg-transparent text-12 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                >
                   Request
                 </button>
               </form>
