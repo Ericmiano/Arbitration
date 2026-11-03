@@ -169,7 +169,13 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    // Defaults to APP_ENV, not null/false - a production .env that forgets
+    // to set this explicitly still gets Secure cookies rather than silently
+    // shipping without them; local/testing still default to false so dev
+    // over plain http isn't broken out of the box. Reads APP_ENV directly
+    // (not app()->environment()/isProduction()) - config files load before
+    // the container's 'env' binding exists, so that call fails at boot.
+    'secure' => env('SESSION_SECURE_COOKIE', env('APP_ENV') === 'production'),
 
     /*
     |--------------------------------------------------------------------------

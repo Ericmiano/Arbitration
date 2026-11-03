@@ -4,10 +4,15 @@ namespace App\Services;
 
 use App\Models\SlaConfig;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 use RuntimeException;
 
 class SlaService
 {
+    // sla_config has no write path in the app today (DB-admin only), so a
+    // short TTL is cheap insurance against a direct edit going unseen for
+    // too long rather than something invalidation needs to handle.
+    private const CACHE_TTL_SECONDS = 3600;
     /**
      * Picks the SLA tier whose [min_value, max_value) band contains
      * disputeValue, for the given currency. Thresholds live in sla_config
@@ -26,7 +31,7 @@ class SlaService
      */
     public static function computeDueDate(string $tier, string $currency, ?Carbon $from = null): Carbon
     {
-        $config = SlaConfig::where('tier', $tier)->where('currency', $currency)->first();
+        $config = self::configsForCurrency($currency)->firstWhere('tier', $tier);
         if (! $config) {
             throw new RuntimeException("No sla_config row for tier {$tier} / currency {$currency}");
         }
@@ -34,9 +39,19 @@ class SlaService
         return ($from ?? Carbon::now())->copy()->addDays($config->target_days);
     }
 
+    /** @return \Illuminate\Support\Collection<int, SlaConfig> */
+    private static function configsForCurrency(string $currency): \Illuminate\Support\Collection
+    {
+        return Cache::remember(
+            "sla_config:{$currency}",
+            self::CACHE_TTL_SECONDS,
+            fn () => SlaConfig::where('currency', $currency)->get(),
+        );
+    }
+
     private static function findConfig(float $disputeValue, string $currency): SlaConfig
     {
-        $configs = SlaConfig::where('currency', $currency)->get();
+        $configs = self::configsForCurrency($currency);
         if ($configs->isEmpty()) {
             throw new RuntimeException("No sla_config rows found for currency {$currency}");
         }

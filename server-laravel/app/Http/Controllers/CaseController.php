@@ -255,33 +255,43 @@ class CaseController extends Controller
      */
     public function export(): \Symfony\Component\HttpFoundation\StreamedResponse
     {
-        $cases = $this->withCaseSummary(ArbitrationCase::query())->orderByDesc('filed_at')->get();
-
         $filename = 'cases-export-'.now()->format('Y-m-d').'.csv';
 
-        return response()->streamDownload(function () use ($cases) {
+        return response()->streamDownload(function () {
             $out = fopen('php://output', 'w');
             fputcsv($out, [
                 'Case Number', 'Category', 'Status', 'SLA Tier', 'Dispute Value', 'Currency',
                 'Filed At', 'Concluded At', 'Outcome', 'Arbitrator', 'AI Suggested Category',
             ]);
 
-            foreach ($cases as $case) {
-                $assignment = $case->assignments->first();
-                fputcsv($out, [
-                    $case->case_number,
-                    $case->category,
-                    $case->status,
-                    $case->sla_tier,
-                    $case->dispute_value,
-                    $case->currency,
-                    $case->filed_at,
-                    $case->concluded_at,
-                    $case->outcome,
-                    $assignment?->arbitrator?->full_name ?? '',
-                    $case->ai_suggested_category ?? '',
-                ]);
-            }
+            // lazy() pulls 500 rows at a time instead of the whole register
+            // into memory at once - cheap today at 294 cases, but this export
+            // has no row cap and the register only grows. Only the one
+            // relation this CSV actually uses is eager-loaded (withCaseSummary
+            // also pulls parties/project/activeTribunal, which export ignores).
+            ArbitrationCase::query()
+                ->with(['assignments' => fn ($q) => $q->whereIn('status', ['ongoing', 'completed'])
+                    ->with('arbitrator:id,full_name')
+                    ->orderByDesc('assigned_at')])
+                ->orderByDesc('filed_at')
+                ->orderBy('id')
+                ->lazy(500)
+                ->each(function (ArbitrationCase $case) use ($out) {
+                    $assignment = $case->assignments->first();
+                    fputcsv($out, [
+                        $case->case_number,
+                        $case->category,
+                        $case->status,
+                        $case->sla_tier,
+                        $case->dispute_value,
+                        $case->currency,
+                        $case->filed_at,
+                        $case->concluded_at,
+                        $case->outcome,
+                        $assignment?->arbitrator?->full_name ?? '',
+                        $case->ai_suggested_category ?? '',
+                    ]);
+                });
 
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv']);
