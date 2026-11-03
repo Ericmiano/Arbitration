@@ -100,6 +100,8 @@ export function ArbitratorDetail() {
         />
       </div>
 
+      <ScoreBreakdown arbitrator={arbitrator} />
+
       {(activeConflicts.length > 0 || canDeclareConflict) && (
         <div className="px-20 py-14 border-b border-rule">
           <div className="flex items-baseline gap-14">
@@ -255,6 +257,82 @@ function Stat({ value, label }: { value: string; label: string }) {
     <div className="flex-1 min-w-[120px] px-20 py-14 border-r border-rule last:border-r-0">
       <div className="font-mono text-14 font-medium">{value}</div>
       <div className="mt-3 font-mono text-9.5 tracking-[0.09em] text-muted">{label}</div>
+    </div>
+  );
+}
+
+const SCORE_COMPONENTS = [
+  { key: 'responsiveness_component', label: 'Responsiveness', weight: 45 },
+  { key: 'outcome_component', label: 'Outcome', weight: 40 },
+  { key: 'workload_component', label: 'Workload', weight: 15 },
+] as const;
+
+function scoreTone(score: number): string {
+  if (score >= 75) return 'text-green';
+  if (score >= 50) return 'text-amber';
+  return 'text-red';
+}
+
+/**
+ * The displayed score is a single number, but it's an average of three
+ * weighted components over the arbitrator's last 10 cases (ScoringService) -
+ * showing just the number makes it unreviewable. This breaks it back down
+ * into those components plus the actual per-case trend behind it, the same
+ * way Arbitrator Intelligence publishes a track record rather than a bare
+ * rating.
+ */
+function ScoreBreakdown({ arbitrator }: { arbitrator: ArbitratorProfile }) {
+  const history = arbitrator.score_history;
+
+  if (history.length === 0) {
+    return (
+      <div className="px-20 py-16 border-b border-rule">
+        <div className="font-mono text-9.5 tracking-[0.12em] text-muted">SCORE BREAKDOWN</div>
+        <p className="mt-8 text-13 text-ink-2">Not enough case history yet for a score breakdown.</p>
+      </div>
+    );
+  }
+
+  const average = (key: (typeof SCORE_COMPONENTS)[number]['key']) =>
+    history.reduce((sum, h) => sum + Number(h[key]), 0) / history.length;
+
+  return (
+    <div className="px-20 py-16 border-b border-rule">
+      <div className="font-mono text-9.5 tracking-[0.12em] text-muted">
+        SCORE BREAKDOWN · LAST {history.length} CASE{history.length === 1 ? '' : 'S'}
+      </div>
+
+      <div className="mt-10 flex flex-col gap-8 max-w-[520px]">
+        {SCORE_COMPONENTS.map(({ key, label, weight }) => {
+          const value = average(key);
+          return (
+            <div key={key} className="flex items-center gap-12">
+              <span className="flex-[0_0_130px] text-13">
+                {label} <span className="font-mono text-10 text-muted">{weight}%</span>
+              </span>
+              <div className="flex-1 h-8 bg-band">
+                <div className="h-full bg-ink" style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
+              </div>
+              <span className="flex-[0_0_36px] text-right font-mono text-11.5">{value.toFixed(0)}</span>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="mt-18 font-mono text-9.5 tracking-[0.12em] text-muted">RECENT CASE OUTCOMES</div>
+      <div className="mt-6 max-w-[520px]">
+        {history.map((h) => (
+          <div key={h.id} className="flex items-center gap-12 py-6 border-t border-hairline first:border-t-0">
+            <span className="flex-[0_0_130px] font-mono text-11.5 truncate">{h.case?.case_number ?? 'Case removed'}</span>
+            <span className="flex-1 font-mono text-10.5 text-muted">
+              {new Date(h.calculated_at).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })}
+            </span>
+            <span className={`flex-[0_0_36px] text-right font-mono text-12.5 ${scoreTone(Number(h.score))}`}>
+              {Number(h.score).toFixed(0)}
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

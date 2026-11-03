@@ -345,6 +345,11 @@ class ArbitratorController extends Controller
         $arbitrator = Arbitrator::with([
             'specializations', 'qualifications', 'registrations', 'conflicts',
             'assignments' => fn ($q) => $q->with('case:id,case_number,status,outcome')->orderByDesc('assigned_at'),
+            // Matches ScoringService's own rolling window - the displayed
+            // score is an average of exactly these last 10 case outcomes,
+            // so the breakdown shown here should be the same 10, not every
+            // case this arbitrator has ever closed.
+            'scoreHistory' => fn ($q) => $q->with('case:id,case_number')->orderByDesc('calculated_at')->limit(10),
         ])->find($id);
 
         if (! $arbitrator) {

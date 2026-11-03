@@ -141,7 +141,13 @@ export interface Filing {
   rejected_at: string | null;
   rejection_reason: string | null;
   party: { id: string; full_name: string } | null;
-  documents: Array<{ id: string; public_id: string; file_name: string; document_type: string }>;
+  documents: Array<{
+    id: string;
+    public_id: string;
+    file_name: string;
+    document_type: string;
+    pivot: { document_role: string | null; sort_order: number; exhibit_number: string | null };
+  }>;
 }
 
 export type DeadlineStatus = 'pending' | 'completed' | 'waived' | 'extended' | 'cancelled';
@@ -220,9 +226,22 @@ export interface Arbitrator {
   priorEngagementFlags?: Array<{ caseId: number; caseNumber: string; partyId: number }>;
 }
 
+export interface ArbitratorScoreHistoryEntry {
+  id: string;
+  case_id: string | null;
+  score: string;
+  responsiveness_component: string;
+  outcome_component: string;
+  workload_component: string;
+  calculated_at: string;
+  case: { id: string; case_number: string } | null;
+}
+
 /** GET /arbitrators/:id - the profile view, with assignments joined to their case. */
 export type ArbitratorProfile = Omit<Arbitrator, 'assignments'> & {
   assignments: ArbitratorAssignment[];
+  /** Up to the last 10 case outcomes - same rolling window ScoringService averages into the displayed score. */
+  score_history: ArbitratorScoreHistoryEntry[];
 };
 
 export interface DocumentSummary {

@@ -1262,9 +1262,16 @@ function FilingsTab({
               {f.description && ` · ${f.description}`}
             </div>
             {f.documents.length > 0 && (
-              <div className="mt-6 flex flex-wrap gap-x-12 gap-y-2 font-mono text-10.5 text-muted-2">
+              <div className="mt-6 flex flex-wrap gap-x-14 gap-y-4 font-mono text-10.5 text-muted-2">
                 {f.documents.map((d) => (
-                  <span key={d.public_id}>{d.file_name}</span>
+                  <span key={d.public_id} className="flex items-center gap-5">
+                    {d.pivot.exhibit_number && (
+                      <span className="px-5 py-1 border border-rule text-ink-2 tracking-[0.04em]">
+                        {d.pivot.exhibit_number}
+                      </span>
+                    )}
+                    {d.file_name}
+                  </span>
                 ))}
               </div>
             )}
@@ -1278,7 +1285,7 @@ function FilingsTab({
                   e.preventDefault();
                   const form = new FormData(e.currentTarget);
                   const publicId = String(form.get('documentPublicId'));
-                  onAction(() => attachFilingDocument(f.id, publicId)).then(() => setAttachingTo(null));
+                  onAction(() => attachFilingDocument(f.id, publicId, 'exhibit')).then(() => setAttachingTo(null));
                 }}
                 className="mt-8 p-10 bg-band-alt flex flex-wrap gap-8 items-center max-w-[460px]"
               >

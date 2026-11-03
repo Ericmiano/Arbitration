@@ -10,6 +10,7 @@ use App\Services\AuditService;
 use App\Services\CaseAccessService;
 use App\Services\CaseTimelineService;
 use App\Services\DocumentAccessService;
+use App\Services\ExhibitNumberingService;
 use App\Support\Ids;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -117,7 +118,11 @@ class FilingController extends Controller
             return response()->json(['error' => 'One or more documents are not visible to you'], 403);
         }
 
-        $filing = DB::transaction(function () use ($data, $id, $partyId, $documents) {
+        $partyRole = $partyId !== null
+            ? CaseParty::where('case_id', $id)->where('party_id', $partyId)->value('role')
+            : null;
+
+        $filing = DB::transaction(function () use ($data, $id, $partyId, $documents, $partyRole) {
             $filing = Filing::create([
                 'case_id' => $id,
                 'party_id' => $partyId,
@@ -127,8 +132,16 @@ class FilingController extends Controller
                 'description' => $data['description'] ?? null,
             ]);
 
+            // The first document is the filing's own submission (e.g. the
+            // Statement of Defence itself); everything after it is an
+            // exhibit and gets the next number on this side of the case.
             foreach ($documents->values() as $i => $document) {
-                $filing->documents()->attach($document->id, ['sort_order' => $i]);
+                $role = $i === 0 ? 'main' : 'exhibit';
+                $filing->documents()->attach($document->id, [
+                    'sort_order' => $i,
+                    'document_role' => $role,
+                    'exhibit_number' => ExhibitNumberingService::assign($id, $partyRole, $role),
+                ]);
             }
 
             return $filing;
@@ -175,8 +188,17 @@ class FilingController extends Controller
         }
 
         $nextOrder = $filing->documents()->count();
+        $role = $data['documentRole'] ?? null;
+        $partyRole = $filing->party_id !== null
+            ? CaseParty::where('case_id', $filing->case_id)->where('party_id', $filing->party_id)->value('role')
+            : null;
+
         $filing->documents()->syncWithoutDetaching([
-            $document->id => ['document_role' => $data['documentRole'] ?? null, 'sort_order' => $nextOrder],
+            $document->id => [
+                'document_role' => $role,
+                'sort_order' => $nextOrder,
+                'exhibit_number' => ExhibitNumberingService::assign((int) $filing->case_id, $partyRole, $role ?? ''),
+            ],
         ]);
 
         AuditService::log(Auth::id(), 'filing_document_attached', 'filing', $filing->id, ['documentPublicId' => $data['documentPublicId']], $request->ip());

@@ -42,7 +42,7 @@ class Filing extends Model
     public function documents(): BelongsToMany
     {
         return $this->belongsToMany(Document::class, 'filing_documents')
-            ->withPivot('document_role', 'sort_order')
+            ->withPivot('document_role', 'sort_order', 'exhibit_number')
             ->orderBy('filing_documents.sort_order');
     }
 }
