@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { createUser, listUsers, updateUser, UserSummary } from '../api/users';
 import { ErrorState } from '../components/ErrorState';
+import { SkeletonRows } from '../components/Skeleton';
 import { downloadCsv } from '../lib/csv';
 import { useAsyncList } from '../lib/useAsyncList';
 import { useAuth } from '../context/AuthContext';
@@ -106,7 +107,7 @@ export function Users() {
         </form>
       )}
 
-      {status === 'loading' && <p className="px-24 py-20 text-13">Loading...</p>}
+      {status === 'loading' && <SkeletonRows />}
       {status === 'error' && <ErrorState onRetry={reload} />}
       {status === 'empty' && <p className="px-24 py-20 text-13">No accounts to show.</p>}
 

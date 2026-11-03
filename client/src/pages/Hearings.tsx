@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { listHearings, updateHearing } from '../api/hearings';
 import { ErrorState } from '../components/ErrorState';
+import { SkeletonListPage } from '../components/Skeleton';
 import { useAuth } from '../context/AuthContext';
 import { useAsyncList } from '../lib/useAsyncList';
 import { Hearing } from '../types';
@@ -48,7 +49,7 @@ export function Hearings() {
     }
   }
 
-  if (status === 'loading') return <p>Loading...</p>;
+  if (status === 'loading') return <SkeletonListPage />;
   if (status === 'error') return <ErrorState onRetry={reload} />;
 
   const now = Date.now();

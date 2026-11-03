@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { listCases } from '../api/cases';
 import { ErrorState } from '../components/ErrorState';
+import { SkeletonListPage } from '../components/Skeleton';
 import { downloadCsv } from '../lib/csv';
 import {
   arbitratorLabel,
@@ -100,7 +101,7 @@ export function Cases() {
   }
 
   if (loadError) return <ErrorState onRetry={() => reload(currentPage, activeQuery)} />;
-  if (!cases) return <p>Loading...</p>;
+  if (!cases) return <SkeletonListPage />;
 
   const numbered = cases.map((c, i) => ({ c, no: String(i + 1).padStart(2, '0') }));
   const filtered = filter ? numbered.filter(({ c }) => groupKeyForCase(c) === filter) : numbered;

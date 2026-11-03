@@ -2,6 +2,7 @@ import { FormEvent, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createArbitrator, listArbitrators } from '../api/arbitrators';
 import { ErrorState } from '../components/ErrorState';
+import { SkeletonRows } from '../components/Skeleton';
 import { downloadCsv } from '../lib/csv';
 import { useAsyncList } from '../lib/useAsyncList';
 import { Arbitrator } from '../types';
@@ -150,7 +151,7 @@ export function Arbitrators() {
       )}
 
       {status === 'loading' ? (
-        <p className="px-24 py-20 text-13">Loading...</p>
+        <SkeletonRows />
       ) : status === 'error' ? (
         <ErrorState onRetry={reload} />
       ) : filtered.length === 0 ? (

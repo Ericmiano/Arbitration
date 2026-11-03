@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { createOrganization, listOrganizations } from '../api/organizations';
 import { ErrorState } from '../components/ErrorState';
+import { SkeletonRows } from '../components/Skeleton';
 import { useAsyncList } from '../lib/useAsyncList';
 import { Organization } from '../types';
 import { usePageTitle } from '../lib/usePageTitle';
@@ -69,7 +70,7 @@ export function Organizations() {
       )}
 
       {status === 'loading' ? (
-        <p className="px-24 py-20 text-13">Loading...</p>
+        <SkeletonRows />
       ) : status === 'error' ? (
         <ErrorState onRetry={reload} />
       ) : status === 'empty' ? (

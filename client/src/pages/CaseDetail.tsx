@@ -37,6 +37,7 @@ import {
   withdrawMember,
 } from '../api/tribunals';
 import { PartyCaseView } from '../components/PartyCaseView';
+import { SkeletonDetailPage } from '../components/Skeleton';
 import { useBreadcrumb } from '../context/BreadcrumbContext';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -127,7 +128,7 @@ export function CaseDetail() {
   useBreadcrumb(caseRecord ? `DOCKET / ${caseRecord.case_number}` : undefined);
   usePageTitle(caseRecord ? `Case ${caseRecord.case_number}` : 'Case');
 
-  if (!caseRecord) return <p>Loading...</p>;
+  if (!caseRecord) return <SkeletonDetailPage />;
 
   // Parties get a single, plain-language page instead of the staff/arbitrator
   // case-management console - they've never been able to act on filings,

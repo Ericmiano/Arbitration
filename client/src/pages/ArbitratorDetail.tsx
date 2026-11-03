@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { declareConflict, getArbitrator } from '../api/arbitrators';
 import { listOrganizations } from '../api/organizations';
 import { listParties } from '../api/parties';
+import { SkeletonDetailPage } from '../components/Skeleton';
 import { useAuth } from '../context/AuthContext';
 import { useBreadcrumb } from '../context/BreadcrumbContext';
 import { ArbitratorProfile, Organization, Party } from '../types';
@@ -54,7 +55,7 @@ export function ArbitratorDetail() {
     }
   }
 
-  if (!arbitrator) return <p>Loading...</p>;
+  if (!arbitrator) return <SkeletonDetailPage />;
 
   const activeConflicts = (arbitrator.conflicts ?? []).filter(
     (c) => !c.expires_at || new Date(c.expires_at) > new Date(),

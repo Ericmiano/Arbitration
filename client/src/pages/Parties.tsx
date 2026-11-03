@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { createParty, invitePartyToPortal, listParties } from '../api/parties';
 import { listOrganizations } from '../api/organizations';
 import { ErrorState } from '../components/ErrorState';
+import { SkeletonRows } from '../components/Skeleton';
 import { useAsyncList } from '../lib/useAsyncList';
 import { Organization, Party } from '../types';
 import { usePageTitle } from '../lib/usePageTitle';
@@ -138,7 +139,7 @@ export function Parties() {
       )}
 
       {status === 'loading' ? (
-        <p className="px-24 py-20 text-13">Loading...</p>
+        <SkeletonRows />
       ) : status === 'error' ? (
         <ErrorState onRetry={reload} />
       ) : status === 'empty' ? (

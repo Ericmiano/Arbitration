@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { listCases } from '../api/cases';
 import { ErrorState } from '../components/ErrorState';
+import { SkeletonListPage } from '../components/Skeleton';
 import {
   arbitratorLabel,
   deadlineLine,
@@ -26,7 +27,7 @@ export function Dashboard() {
   const { status, data: cases, reload } = useAsyncList<Case>(() => listCases({ perPage: 200 }).then((page) => page.data));
 
   if (status === 'error') return <ErrorState onRetry={reload} />;
-  if (status === 'loading') return <p>Loading...</p>;
+  if (status === 'loading') return <SkeletonListPage />;
 
   const overdueCount = cases.filter((c) => groupKeyForCase(c) === 'overdue').length;
   const appointCount = cases.filter((c) => groupKeyForCase(c) === 'appoint').length;

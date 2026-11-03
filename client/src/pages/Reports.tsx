@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getReportsOverview, ReportsOverview } from '../api/reports';
 import { ErrorState } from '../components/ErrorState';
+import { SkeletonDetailPage } from '../components/Skeleton';
 import { downloadCsv } from '../lib/csv';
 import { usePageTitle } from '../lib/usePageTitle';
 
@@ -36,7 +37,7 @@ export function Reports() {
   }, [reloadKey]);
 
   if (loadError) return <ErrorState onRetry={reload} />;
-  if (!data) return <p>Loading...</p>;
+  if (!data) return <SkeletonDetailPage />;
 
   // Defaulted so an older or partial API response degrades to an empty list instead of crashing the page.
   const needsUpdate = data.needsUpdate ?? [];

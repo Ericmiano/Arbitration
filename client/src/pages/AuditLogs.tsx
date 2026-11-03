@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { listAuditLogs } from '../api/auditLogs';
 import { ErrorState } from '../components/ErrorState';
+import { SkeletonRows } from '../components/Skeleton';
 import { downloadCsv } from '../lib/csv';
 import { useAsyncList } from '../lib/useAsyncList';
 import { AuditLogEntry } from '../types';
@@ -72,7 +73,7 @@ export function AuditLogs() {
       </form>
 
       {status === 'loading' ? (
-        <p className="px-24 py-20 text-13">Loading...</p>
+        <SkeletonRows />
       ) : status === 'error' ? (
         <ErrorState onRetry={reload} />
       ) : status === 'empty' ? (

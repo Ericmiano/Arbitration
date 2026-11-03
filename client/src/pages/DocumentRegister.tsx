@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { documentDownloadUrl, listAllDocuments } from '../api/documents';
 import { ErrorState } from '../components/ErrorState';
+import { SkeletonListPage } from '../components/Skeleton';
 import { downloadCsv } from '../lib/csv';
 import { useAsyncList } from '../lib/useAsyncList';
 import { DocumentSummary } from '../types';
@@ -35,7 +36,7 @@ export function DocumentRegister() {
     );
   }
 
-  if (status === 'loading') return <p>Loading...</p>;
+  if (status === 'loading') return <SkeletonListPage />;
   if (status === 'error') return <ErrorState onRetry={reload} />;
 
   return (

@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { listParties } from '../api/parties';
 import { createContract, createProject, listProjects } from '../api/projects';
 import { ErrorState } from '../components/ErrorState';
+import { SkeletonRows } from '../components/Skeleton';
 import { useAsyncList } from '../lib/useAsyncList';
 import { Party, Project } from '../types';
 import { formatMoney } from '../lib/caseDisplay';
@@ -115,7 +116,7 @@ export function Projects() {
       )}
 
       {status === 'loading' ? (
-        <p className="px-24 py-20 text-13">Loading...</p>
+        <SkeletonRows />
       ) : status === 'error' ? (
         <ErrorState onRetry={reload} />
       ) : status === 'empty' ? (
