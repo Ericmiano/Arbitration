@@ -10,7 +10,11 @@ function Bar({ className = '' }: { className?: string }) {
 
 export function SkeletonListPage({ rows = 6 }: { rows?: number }) {
   return (
-    <div className="bg-sheet border border-ink" role="status" aria-label="Loading">
+    <div
+      className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden"
+      role="status"
+      aria-label="Loading"
+    >
       <div className="px-24 pt-22 pb-18 border-b border-ink">
         <Bar className="w-[180px] h-[22px]" />
         <Bar className="mt-10 w-[140px] h-[11px]" />
@@ -45,7 +49,11 @@ export function SkeletonRows({ rows = 6 }: { rows?: number }) {
 
 export function SkeletonDetailPage() {
   return (
-    <div className="bg-sheet border border-ink" role="status" aria-label="Loading">
+    <div
+      className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden"
+      role="status"
+      aria-label="Loading"
+    >
       <div className="px-24 pt-22 pb-18 border-b border-ink">
         <Bar className="w-[260px] h-[24px]" />
         <Bar className="mt-10 w-[160px] h-[11px]" />

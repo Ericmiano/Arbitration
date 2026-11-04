@@ -185,7 +185,7 @@ export function GlobalSearch() {
           id="global-search-listbox"
           role="listbox"
           aria-label="Search results"
-          className="absolute top-[36px] right-0 w-[340px] max-w-[80vw] bg-sheet border border-ink shadow-lg z-10 max-h-[70vh] overflow-y-auto"
+          className="absolute top-[36px] right-0 w-[340px] max-w-[80vw] bg-sheet border border-hairline rounded-lg shadow-[0_4px_12px_rgba(23,21,14,0.12)] z-10 max-h-[70vh] overflow-y-auto"
         >
           {groups.map((group) => (
             <div key={group.type} role="group" aria-label={group.type}>

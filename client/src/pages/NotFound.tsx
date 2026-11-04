@@ -15,7 +15,7 @@ export function NotFound() {
 
   return (
     <main className="min-h-screen bg-app-bg flex items-center justify-center px-16">
-      <div className="w-full max-w-[420px] bg-sheet border border-ink px-30 py-34">
+      <div className="w-full max-w-[420px] bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] px-30 py-34">
         <img src={aakMark} alt="The Architectural Association of Kenya" className="w-54 h-54" />
         <div className="mt-14 font-mono text-9.5 tracking-[0.14em] text-muted">ERROR 404</div>
         <h1 className="mt-5 mb-0 text-27 font-semibold tracking-[-0.025em] leading-[1.2]">Page not found</h1>

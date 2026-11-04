@@ -45,7 +45,7 @@ export function Dashboard() {
   });
 
   return (
-    <div className="bg-sheet border border-ink">
+    <div className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden">
       <div className="px-24 pt-22 pb-18 flex flex-wrap gap-x-26 gap-y-18 items-end border-b border-ink">
         <div className="flex-1 min-w-[300px]">
           <h1 className="m-0 text-27 font-semibold tracking-[-0.025em] leading-[1.1]">Docket</h1>

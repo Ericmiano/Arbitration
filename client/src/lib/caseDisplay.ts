@@ -123,6 +123,47 @@ export function marginNote(c: Case, group: CaseGroupKey): string {
   return '';
 }
 
+/** Short, sentence-case status text for the compact pill badge - same underlying facts as deadlineLine, lighter phrasing for a smaller space. */
+export function pillLabel(c: Case, group: CaseGroupKey): string {
+  const assignment = activeAssignment(c);
+  const now = new Date();
+
+  if (group === 'overdue' && assignment) {
+    const days = daysBetween(new Date(assignment.due_date), now);
+    return `${days} day${days === 1 ? '' : 's'} overdue`;
+  }
+  if (group === 'appoint') {
+    const days = daysBetween(new Date(c.filed_at), now);
+    return days === 0 ? 'Filed today' : `Filed ${days} day${days === 1 ? '' : 's'} ago`;
+  }
+  if (group === 'closed') {
+    const label = c.outcome ? c.outcome.replace(/_/g, ' ') : 'concluded';
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  }
+  if (group === 'withdrawn') {
+    return 'Withdrawn';
+  }
+  // progress
+  return assignment ? `Due in ${daysBetween(now, new Date(assignment.due_date))} days` : 'In progress';
+}
+
+/** Tailwind bg/text class pair for the status pill, matching the group's own tone (GROUP_DEFS). */
+export function pillClasses(group: CaseGroupKey): string {
+  switch (group) {
+    case 'overdue':
+      return 'bg-red-bg text-red';
+    case 'appoint':
+      return 'bg-amber-bg text-amber';
+    case 'closed':
+      return 'bg-green-bg text-green';
+    case 'withdrawn':
+      return 'bg-band-alt text-muted-2';
+    case 'progress':
+    default:
+      return 'bg-band text-ink-2';
+  }
+}
+
 export function arbitratorLabel(c: Case): string {
   const tribunal = activeTribunal(c);
   if (tribunal) {

@@ -4,6 +4,7 @@ import { SkeletonRows } from '../components/Skeleton';
 import { useAsyncList } from '../lib/useAsyncList';
 import { AppNotification } from '../types';
 import { usePageTitle } from '../lib/usePageTitle';
+import { formatDateTime } from '../lib/formatDate';
 
 export function Notifications() {
   usePageTitle('Notifications');
@@ -15,7 +16,7 @@ export function Notifications() {
   }
 
   return (
-    <div className="bg-sheet border border-ink">
+    <div className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden">
       <div className="px-24 pt-22 pb-18 border-b border-ink">
         <h1 className="m-0 text-27 font-semibold tracking-[-0.025em]">Notifications</h1>
         <div className="mt-8 font-mono text-10.5 tracking-[0.1em] text-muted">
@@ -41,7 +42,7 @@ export function Notifications() {
               {n.type.replace(/_/g, ' ')}
             </span>
             <span className="flex-1 text-13.5">{n.message}</span>
-            <span className="font-mono text-10 text-muted-2">{new Date(n.created_at).toLocaleString()}</span>
+            <span className="font-mono text-10 text-muted-2">{formatDateTime(n.created_at)}</span>
             {!n.read_at && (
               <button
                 type="button"

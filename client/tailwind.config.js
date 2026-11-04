@@ -10,11 +10,17 @@ export default {
       white: '#ffffff',
 
       'app-bg': '#E8E3D9',
-      sheet: '#FBF8F1',
+      // Was #FBF8F1 (ivory) - moved to plain white as the card/content
+      // surface, approved via a side-by-side mockup comparing it against
+      // the app's own identity and a fuller "Clio" direction (see the
+      // "Cases list: density comparison" design artifact). hairline and
+      // row-hover are cooled slightly to still read correctly against
+      // white rather than ivory.
+      sheet: '#FFFFFF',
       'sheet-alt': '#F9F5EC',
       band: '#F0EADE',
       'band-alt': '#F4EFE5',
-      'row-hover': '#F7F2E8',
+      'row-hover': '#FAFAF8',
 
       ink: '#17150E',
       'ink-2': '#3C382F',
@@ -23,14 +29,17 @@ export default {
       'muted-2': '#777163',
       'muted-3': '#7A705E',
 
-      hairline: '#E2DBCD',
+      hairline: '#E7E4DC',
       rule: '#CFC8BA',
       'timeline-dot': '#B3AB99',
 
       red: '#A5121C',
       'red-hover': '#7C0D14',
+      'red-bg': '#F5E4E3',
       green: '#2F6B4F',
+      'green-bg': '#E6EEE9',
       amber: '#8A5A12',
+      'amber-bg': '#F3E7D4',
 
       'nav-bg': '#1C1A15',
       'nav-bg-active': '#26231C',
@@ -58,10 +67,12 @@ export default {
       13.5: '13.5px',
       14: '14px',
       15: '15px',
+      15.5: '15.5px',
       16: '16px',
       17: '17px',
       19: '19px',
       20: '20px',
+      23: '23px',
       26: '26px',
       27: '27px',
     },
@@ -83,10 +94,12 @@ export default {
       15: '15px',
       16: '16px',
       18: '18px',
+      19: '19px',
       20: '20px',
       22: '22px',
       24: '24px',
       26: '26px',
+      28: '28px',
       30: '30px',
       31: '31px',
       34: '34px',

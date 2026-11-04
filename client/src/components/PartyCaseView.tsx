@@ -115,7 +115,7 @@ export function PartyCaseView({
   }
 
   return (
-    <div className="bg-sheet border border-ink max-w-[760px] mx-auto">
+    <div className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] max-w-[760px] mx-auto">
       <div className="px-26 pt-26 pb-22 border-b border-ink">
         <div className="font-mono text-13 font-semibold tracking-[0.1em] text-muted">{caseRecord.case_number}</div>
         <h1 className="mt-8 mb-0 text-27 font-semibold tracking-[-0.02em] leading-[1.3]">

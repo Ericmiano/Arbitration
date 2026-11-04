@@ -5,6 +5,7 @@ import { ErrorState } from '../components/ErrorState';
 import { SkeletonDetailPage } from '../components/Skeleton';
 import { downloadCsv } from '../lib/csv';
 import { usePageTitle } from '../lib/usePageTitle';
+import { formatDate, formatDateTime } from '../lib/formatDate';
 
 function formatMonth(month: string): string {
   const [year, m] = month.split('-');
@@ -61,17 +62,17 @@ export function Reports() {
 
   return (
     <div className="flex flex-col gap-20">
-      <div className="bg-sheet border border-ink px-24 pt-22 pb-18 flex flex-wrap gap-x-16 gap-y-10 items-end">
+      <div className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] px-24 pt-22 pb-18 flex flex-wrap gap-x-16 gap-y-10 items-end">
         <div className="flex-1 min-w-[240px]">
           <h1 className="m-0 text-27 font-semibold tracking-[-0.025em]">Reports</h1>
           <div className="mt-8 font-mono text-10.5 tracking-[0.1em] text-muted uppercase">
-            Generated {new Date(data.generatedAt).toLocaleString()}
+            Generated {formatDateTime(data.generatedAt)}
           </div>
         </div>
       </div>
 
       <div className="flex flex-wrap gap-20">
-        <div className="flex-[2_1_420px] bg-sheet border border-ink">
+        <div className="flex-[2_1_420px] bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden">
           <div className="px-20 pt-16 pb-4 font-mono text-9.5 tracking-[0.12em] text-muted">CASE VOLUME · LAST 12 MONTHS</div>
           <div className="px-20 pb-18 pt-8 flex items-end gap-6 h-[140px]">
             {data.caseVolumeByMonth.length === 0 ? (
@@ -91,7 +92,7 @@ export function Reports() {
           </div>
         </div>
 
-        <div className="flex-[1_1_260px] bg-sheet border border-ink">
+        <div className="flex-[1_1_260px] bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden">
           <div className="px-20 pt-16 pb-4 font-mono text-9.5 tracking-[0.12em] text-muted">AVG. RESOLUTION TIME</div>
           <div className="px-20 pb-20 pt-10">
             <div className="font-mono text-[38px] font-semibold leading-none">
@@ -105,7 +106,7 @@ export function Reports() {
         </div>
       </div>
 
-      <div className="bg-sheet border border-ink">
+      <div className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden">
         <div className="px-20 pt-16 pb-4 font-mono text-9.5 tracking-[0.12em] text-muted">CASES BY STATUS</div>
         <div className="px-20 pb-16 pt-8">
           {data.casesByStatus.map((s) => (
@@ -120,7 +121,7 @@ export function Reports() {
         </div>
       </div>
 
-      <div className="bg-sheet border border-ink">
+      <div className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden">
         <div className="px-20 pt-16 pb-10 flex flex-wrap gap-x-12 gap-y-6 items-baseline">
           <span className="font-mono text-9.5 tracking-[0.12em] text-muted">AWAITING AN ARBITRATOR UPDATE</span>
           <span className="font-mono text-10.5 text-red">{needsUpdate.length}</span>
@@ -140,14 +141,14 @@ export function Reports() {
                 {o.daysSinceLastUpdate} days since last update
               </span>
               <span className="font-mono text-10.5 text-muted uppercase">
-                Last activity {new Date(o.lastActivityAt).toLocaleDateString()}
+                Last activity {formatDate(o.lastActivityAt)}
               </span>
             </Link>
           ))
         )}
       </div>
 
-      <div className="bg-sheet border border-ink">
+      <div className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden">
         <div className="px-20 pt-16 pb-10 flex flex-wrap gap-x-16 gap-y-8 items-center">
           <span className="font-mono text-9.5 tracking-[0.12em] text-muted">ARBITRATOR WORKLOAD</span>
           <button

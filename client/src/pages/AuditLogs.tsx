@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { listAuditLogs } from '../api/auditLogs';
 import { ErrorState } from '../components/ErrorState';
+import { formatDateTime } from '../lib/formatDate';
 import { SkeletonRows } from '../components/Skeleton';
 import { downloadCsv } from '../lib/csv';
 import { useAsyncList } from '../lib/useAsyncList';
@@ -41,7 +42,7 @@ export function AuditLogs() {
   }
 
   return (
-    <div className="bg-sheet border border-ink">
+    <div className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden">
       <div className="px-24 pt-22 pb-18 border-b border-ink flex flex-wrap gap-x-16 gap-y-10 items-end">
         <div className="flex-1 min-w-[200px]">
           <h1 className="m-0 text-27 font-semibold tracking-[-0.025em]">Audit log</h1>
@@ -89,7 +90,7 @@ export function AuditLogs() {
                 className="w-full text-left px-24 py-12 bg-transparent border-0 cursor-pointer flex flex-wrap gap-x-16 gap-y-4 items-baseline hover:bg-band"
               >
                 <span className="flex-[0_0_150px] font-mono text-10.5 text-muted">
-                  {new Date(log.createdAt).toLocaleString()}
+                  {formatDateTime(log.createdAt)}
                 </span>
                 <span className="flex-[0_0_200px] min-w-0 text-13 font-medium">{log.action.replace(/_/g, ' ')}</span>
                 <span className="flex-[0_0_150px] font-mono text-10.5 tracking-[0.04em] text-muted-2 uppercase">

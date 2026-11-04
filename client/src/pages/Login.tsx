@@ -49,7 +49,7 @@ export function Login() {
   if (awaitingMfa) {
     return (
       <div className="min-h-screen bg-app-bg flex items-center justify-center px-16">
-        <div className="w-full max-w-[360px] bg-sheet border border-ink px-30 py-34">
+        <div className="w-full max-w-[360px] bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] px-30 py-34">
           <h1 className="m-0 text-19 font-semibold tracking-[-0.02em]">Enter your authenticator code</h1>
           <p className="mt-8 mb-0 text-12.5 text-ink-2 leading-[1.5]">
             Open your authenticator app and enter the current 6-digit code, or one of your recovery codes.
@@ -103,7 +103,7 @@ export function Login() {
 
   return (
     <div className="min-h-screen bg-app-bg flex items-center justify-center px-16">
-      <div className="w-full max-w-[360px] bg-sheet border border-ink px-30 py-34">
+      <div className="w-full max-w-[360px] bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] px-30 py-34">
         <img src={aakMark} alt="The Architectural Association of Kenya" className="w-54 h-54" />
         {/* The wordmark doubles as the page's single H1; the sr-only suffix says which screen this is. */}
         <h1 className="mt-14 font-normal">

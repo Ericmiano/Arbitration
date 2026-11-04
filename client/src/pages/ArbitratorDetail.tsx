@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { declareConflict, getArbitrator } from '../api/arbitrators';
+import { formatDate } from '../lib/formatDate';
 import { listOrganizations } from '../api/organizations';
 import { listParties } from '../api/parties';
 import { SkeletonDetailPage } from '../components/Skeleton';
@@ -62,7 +63,7 @@ export function ArbitratorDetail() {
   );
 
   return (
-    <div className="bg-sheet border border-ink">
+    <div className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden">
       <div className="px-24 pt-22 pb-18 border-b border-ink">
         <div className="font-mono text-11.5 tracking-[0.12em] text-muted">
           {arbitrator.aak_membership_no ? `AAK ${arbitrator.aak_membership_no}` : 'AAK ARBITRATOR'}
@@ -95,7 +96,7 @@ export function ArbitratorDetail() {
           label="ACTIVE CASES"
         />
         <Stat
-          value={arbitrator.assignments[0] ? new Date(arbitrator.assignments[0].assigned_at).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
+          value={arbitrator.assignments[0] ? formatDate(arbitrator.assignments[0].assigned_at) : '—'}
           label="LAST ASSIGNED"
         />
       </div>
@@ -241,7 +242,7 @@ export function ArbitratorDetail() {
                 <span className="font-mono text-12 flex-[0_0_140px]">{a.case.case_number}</span>
                 <span className="font-mono text-10.5 text-muted flex-[0_0_100px] uppercase">{a.status}</span>
                 <span className="font-mono text-10.5 text-muted-2">
-                  due {new Date(a.due_date).toLocaleDateString()}
+                  due {formatDate(a.due_date)}
                 </span>
               </div>
             ))}
@@ -325,7 +326,7 @@ function ScoreBreakdown({ arbitrator }: { arbitrator: ArbitratorProfile }) {
           <div key={h.id} className="flex items-center gap-12 py-6 border-t border-hairline first:border-t-0">
             <span className="flex-[0_0_130px] font-mono text-11.5 truncate">{h.case?.case_number ?? 'Case removed'}</span>
             <span className="flex-1 font-mono text-10.5 text-muted">
-              {new Date(h.calculated_at).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })}
+              {formatDate(h.calculated_at)}
             </span>
             <span className={`flex-[0_0_36px] text-right font-mono text-12.5 ${scoreTone(Number(h.score))}`}>
               {Number(h.score).toFixed(0)}

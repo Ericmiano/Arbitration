@@ -92,7 +92,7 @@ export function Settings() {
   }
 
   return (
-    <div className="bg-sheet border border-ink">
+    <div className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden">
       <div className="px-24 pt-22 pb-18 border-b border-ink">
         <h1 className="m-0 text-27 font-semibold tracking-[-0.025em]">Settings</h1>
         <div className="mt-8 font-mono text-10.5 tracking-[0.1em] text-muted">{user?.email.toUpperCase()}</div>

@@ -55,6 +55,7 @@ import {
 } from '../lib/caseDisplay';
 import { Arbitrator, Case, CaseEvent, Deadline, DocumentSummary, Filing, Hearing, TribunalMemberRole } from '../types';
 import { usePageTitle } from '../lib/usePageTitle';
+import { formatDate, formatDateTime } from '../lib/formatDate';
 
 const PANEL_OPEN_SEATS: Record<'sole' | 'panel', TribunalMemberRole[]> = {
   sole: ['sole_arbitrator'],
@@ -327,7 +328,7 @@ export function CaseDetail() {
   })();
 
   return (
-    <div className="bg-sheet border border-ink">
+    <div className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden">
       <div className="px-24 pt-22 pb-18 border-b border-ink flex flex-wrap gap-x-24 gap-y-18 items-start justify-between">
         <div className="flex-[1_1_340px] min-w-0">
           <div className="font-mono text-11.5 tracking-[0.12em] text-muted">
@@ -827,7 +828,7 @@ export function CaseDetail() {
                     </button>
                   </div>
                   <span className="basis-full text-12 text-muted">
-                    {new Date(doc.createdAt).toLocaleString()} ·{' '}
+                    {formatDateTime(doc.createdAt)} ·{' '}
                     <a href={documentDownloadUrl(doc.publicId)}>Download</a>
                     {doc.documentType === 'submission_agreement' && <> · ID: {doc.publicId}</>}
                   </span>
@@ -865,7 +866,7 @@ export function CaseDetail() {
                             <span className="font-mono text-10.5 tracking-[0.06em] text-muted-2">
                               {v.current ? 'CURRENT' : `V${v.version}`}
                             </span>
-                            <span className="text-muted">{new Date(v.uploadedAt).toLocaleString()}</span>
+                            <span className="text-muted">{formatDateTime(v.uploadedAt)}</span>
                             {v.changeReason && <span className="text-ink-2">· {v.changeReason}</span>}
                             {v.scanStatus === 'clean' ? (
                               <a
@@ -1197,7 +1198,7 @@ function BundleView({ filings }: { filings: Filing[] }) {
               </div>
               <div className="mt-3 text-12 text-muted">
                 {f.party ? `${f.party.full_name} · ` : ''}
-                {new Date(f.submitted_at).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })}
+                {formatDate(f.submitted_at)}
               </div>
               {f.documents.length > 0 && (
                 <div className="mt-8 flex flex-col gap-4 pl-10 border-l-2 border-hairline">
@@ -1394,7 +1395,7 @@ function FilingsTab({
             </div>
             <div className="mt-4 text-12 text-muted">
               {f.party ? `${f.party.full_name} · ` : ''}
-              {new Date(f.submitted_at).toLocaleDateString()}
+              {formatDate(f.submitted_at)}
               {f.description && ` · ${f.description}`}
             </div>
             {f.documents.length > 0 && (
@@ -1569,7 +1570,7 @@ function DeadlinesTab({
             <div className="flex flex-wrap gap-x-14 gap-y-4 items-baseline">
               <span className="text-13.5 font-medium">{d.title}</span>
               <span className="font-mono text-10 tracking-[0.09em] text-muted uppercase">{d.deadline_type.replace(/_/g, ' ')}</span>
-              <span className="font-mono text-10.5 text-muted-2">due {new Date(d.due_at).toLocaleString()}</span>
+              <span className="font-mono text-10.5 text-muted-2">due {formatDateTime(d.due_at)}</span>
               <span
                 className={`font-mono text-10 tracking-[0.08em] uppercase ${
                   d.status === 'completed'
@@ -1618,8 +1619,8 @@ function DeadlinesTab({
               .map((ext) => (
                 <div key={ext.id} className="mt-8 p-10 bg-band-alt flex flex-wrap gap-x-14 gap-y-6 items-baseline max-w-[520px]">
                   <span className="text-12.5">
-                    Extension requested: {new Date(ext.original_due_at).toLocaleDateString()} →{' '}
-                    {new Date(ext.requested_due_at).toLocaleDateString()}
+                    Extension requested: {formatDate(ext.original_due_at)} →{' '}
+                    {formatDate(ext.requested_due_at)}
                   </span>
                   <span className="text-12 text-muted">{ext.reason}</span>
                   {isStaff && (

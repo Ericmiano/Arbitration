@@ -7,6 +7,7 @@ import { downloadCsv } from '../lib/csv';
 import { useAsyncList } from '../lib/useAsyncList';
 import { DocumentSummary } from '../types';
 import { usePageTitle } from '../lib/usePageTitle';
+import { formatDateTime } from '../lib/formatDate';
 
 export function DocumentRegister() {
   usePageTitle('Documents');
@@ -40,7 +41,7 @@ export function DocumentRegister() {
   if (status === 'error') return <ErrorState onRetry={reload} />;
 
   return (
-    <div className="bg-sheet border border-ink">
+    <div className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden">
       <div className="px-24 pt-22 pb-18 border-b border-ink flex flex-wrap gap-x-16 gap-y-14 items-end">
         <div className="flex-1 min-w-[240px]">
           <h1 className="m-0 text-27 font-semibold tracking-[-0.025em]">Documents</h1>
@@ -77,7 +78,7 @@ export function DocumentRegister() {
               </Link>
             )}
             <span className="basis-full text-12 text-muted">
-              {new Date(d.createdAt).toLocaleString()} · <a href={documentDownloadUrl(d.publicId)}>Download</a>
+              {formatDateTime(d.createdAt)} · <a href={documentDownloadUrl(d.publicId)}>Download</a>
             </span>
           </div>
         ))

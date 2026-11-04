@@ -31,7 +31,7 @@ export class ErrorBoundary extends Component<Props, State> {
     if (!this.state.error) return this.props.children;
 
     const card = (
-      <div role="alert" className="w-full max-w-[420px] bg-sheet border border-ink px-30 py-34">
+      <div role="alert" className="w-full max-w-[420px] bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] px-30 py-34">
         <div className="font-mono text-9.5 tracking-[0.14em] text-muted">SOMETHING WENT WRONG</div>
         <h1 className="mt-5 mb-0 text-27 font-semibold tracking-[-0.025em] leading-[1.2]">This screen couldn't load</h1>
         <p className="mt-12 mb-0 text-13 text-ink-2 leading-[1.6]">
