@@ -142,6 +142,7 @@ class ScoringFairnessTest extends TestCase
     public function test_recording_an_upheld_challenge_corrects_the_already_recorded_score(): void
     {
         $staff = $this->makeUser('staff');
+        $registrar = $this->makeUser('registrar');
         $arbitrator = $this->makeArbitrator();
         $case = $this->makeCase($staff);
         $tribunal = CaseTribunal::create(['case_id' => $case->id, 'tribunal_type' => 'sole', 'status' => 'constituted']);
@@ -154,14 +155,24 @@ class ScoringFairnessTest extends TestCase
             'status' => 'ongoing', 'assigned_at' => now()->subMonth(), 'due_date' => now()->addMonth(),
         ]);
 
-        $this->actingAs($staff)->postJson("/api/cases/{$case->id}/conclude", [
+        // Real logins throughout, not actingAs() - switching actingAs()
+        // (or mixing it with a later real login for a different user)
+        // doesn't reliably carry through for a subsequent request in this
+        // harness, even with Auth::forgetGuards() in between.
+        $this->postJson('/api/auth/login', ['email' => $staff->email, 'password' => 'CorrectHorse1!'])->assertStatus(200);
+        $this->postJson("/api/cases/{$case->id}/conclude", [
             'outcome' => 'award_issued',
             'awardChallenged' => true,
         ])->assertStatus(200);
 
         $this->assertSame(100.0, (float) ArbitratorScoreHistory::where('case_id', $case->id)->value('outcome_component'));
 
-        $this->actingAs($staff)->patchJson("/api/cases/{$case->id}/award-challenge", ['resolution' => 'upheld'])
+        // Resolving a challenge is admin/registrar only, not staff (RBAC
+        // audit follow-up).
+        $this->postJson('/api/auth/logout')->assertStatus(200);
+        \Illuminate\Support\Facades\Auth::forgetGuards();
+        $this->postJson('/api/auth/login', ['email' => $registrar->email, 'password' => 'CorrectHorse1!'])->assertStatus(200);
+        $this->patchJson("/api/cases/{$case->id}/award-challenge", ['resolution' => 'upheld'])
             ->assertStatus(200);
 
         $this->assertSame(40.0, (float) ArbitratorScoreHistory::where('case_id', $case->id)->value('outcome_component'));
@@ -172,6 +183,7 @@ class ScoringFairnessTest extends TestCase
     public function test_recording_a_dismissed_challenge_leaves_the_score_unpenalized(): void
     {
         $staff = $this->makeUser('staff');
+        $registrar = $this->makeUser('registrar');
         $arbitrator = $this->makeArbitrator();
         $case = $this->makeCase($staff);
         $tribunal = CaseTribunal::create(['case_id' => $case->id, 'tribunal_type' => 'sole', 'status' => 'constituted']);
@@ -183,18 +195,22 @@ class ScoringFairnessTest extends TestCase
             'case_id' => $case->id, 'arbitrator_id' => $arbitrator->id, 'assigned_by' => $staff->id,
             'status' => 'ongoing', 'assigned_at' => now()->subMonth(), 'due_date' => now()->addMonth(),
         ]);
-        $this->actingAs($staff)->postJson("/api/cases/{$case->id}/conclude", [
+        $this->postJson('/api/auth/login', ['email' => $staff->email, 'password' => 'CorrectHorse1!'])->assertStatus(200);
+        $this->postJson("/api/cases/{$case->id}/conclude", [
             'outcome' => 'award_issued',
             'awardChallenged' => true,
         ])->assertStatus(200);
 
-        $this->actingAs($staff)->patchJson("/api/cases/{$case->id}/award-challenge", ['resolution' => 'dismissed'])
+        $this->postJson('/api/auth/logout')->assertStatus(200);
+        \Illuminate\Support\Facades\Auth::forgetGuards();
+        $this->postJson('/api/auth/login', ['email' => $registrar->email, 'password' => 'CorrectHorse1!'])->assertStatus(200);
+        $this->patchJson("/api/cases/{$case->id}/award-challenge", ['resolution' => 'dismissed'])
             ->assertStatus(200);
 
         $this->assertSame(100.0, (float) ArbitratorScoreHistory::where('case_id', $case->id)->value('outcome_component'));
     }
 
-    public function test_a_non_staff_user_cannot_record_a_challenge_resolution(): void
+    public function test_an_arbitrator_cannot_record_a_challenge_resolution(): void
     {
         $staff = $this->makeUser('staff');
         $arbitrator = $this->makeArbitrator();
@@ -202,6 +218,18 @@ class ScoringFairnessTest extends TestCase
         $case->update(['status' => 'concluded', 'outcome' => 'award_issued', 'award_challenged' => true, 'award_challenge_resolution' => 'pending']);
 
         $this->actingAs($arbitrator->user)
+            ->patchJson("/api/cases/{$case->id}/award-challenge", ['resolution' => 'upheld'])
+            ->assertStatus(403);
+    }
+
+    /** RBAC audit follow-up: resolving a challenge is admin/registrar only now, not general staff. */
+    public function test_plain_staff_cannot_record_a_challenge_resolution(): void
+    {
+        $staff = $this->makeUser('staff');
+        $case = $this->makeCase($staff);
+        $case->update(['status' => 'concluded', 'outcome' => 'award_issued', 'award_challenged' => true, 'award_challenge_resolution' => 'pending']);
+
+        $this->actingAs($staff)
             ->patchJson("/api/cases/{$case->id}/award-challenge", ['resolution' => 'upheld'])
             ->assertStatus(403);
     }

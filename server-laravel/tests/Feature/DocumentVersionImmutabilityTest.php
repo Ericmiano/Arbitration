@@ -130,19 +130,29 @@ class DocumentVersionImmutabilityTest extends TestCase
         $case = $this->makeCase($staff);
         $otherPartyUser = $this->makeUser('party');
 
-        $upload = $this->actingAs($staff)->postJson('/api/documents', [
+        // Real logins throughout, not actingAs() - switching actingAs()
+        // (or mixing it with a later real login for a different user)
+        // doesn't reliably carry through for a subsequent request in this
+        // harness, even with Auth::forgetGuards() in between.
+        $this->postJson('/api/auth/login', ['email' => $staff->email, 'password' => 'CorrectHorse1!'])->assertStatus(200);
+        $upload = $this->postJson('/api/documents', [
             'caseId' => $case->id, 'documentType' => 'evidence',
             'file' => UploadedFile::fake()->createWithContent('v1.pdf', 'version one'),
         ])->assertStatus(201);
         $publicId = $upload->json('publicId');
-        // Widen visibility so the party can at least view it (uploaded by staff, not them).
-        $this->actingAs($staff)->patchJson("/api/documents/{$publicId}/visibility", ['visibility' => 'shared_all_parties'])
+
+        // Widen visibility so the party can at least view it (uploaded by
+        // staff, not them) - admin/registrar only, not plain staff (RBAC
+        // audit follow-up), hence the separate actor here.
+        $registrar = $this->makeUser('registrar');
+        $this->postJson('/api/auth/logout')->assertStatus(200);
+        \Illuminate\Support\Facades\Auth::forgetGuards();
+        $this->postJson('/api/auth/login', ['email' => $registrar->email, 'password' => 'CorrectHorse1!'])->assertStatus(200);
+        $this->patchJson("/api/documents/{$publicId}/visibility", ['visibility' => 'shared_all_parties'])
             ->assertStatus(200);
 
-        // A real login, not a second actingAs() in the same test - switching
-        // the acting user via actingAs() mid-test doesn't reliably carry
-        // through the full middleware pipeline for a subsequent request in
-        // this harness; a real session does.
+        $this->postJson('/api/auth/logout')->assertStatus(200);
+        \Illuminate\Support\Facades\Auth::forgetGuards();
         $this->postJson('/api/auth/login', ['email' => $otherPartyUser->email, 'password' => 'CorrectHorse1!'])
             ->assertStatus(200);
         $this->postJson("/api/documents/{$publicId}/versions", ['file' => UploadedFile::fake()->createWithContent('v2.pdf', 'tampered')])

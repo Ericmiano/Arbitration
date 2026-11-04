@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Arbitrator;
 use App\Models\ArbitrationCase;
+use App\Models\TribunalMember;
 use App\Models\User;
 use App\Services\ConflictService;
 use App\Support\Ids;
@@ -342,6 +343,19 @@ class ArbitratorController extends Controller
             return response()->json(['error' => 'Invalid arbitrator id'], 400);
         }
 
+        $user = Auth::user();
+        // Not role-gated on the route (AAK Arbitration System Audit, RBAC
+        // follow-up): staff always see a full profile, but an arbitrator
+        // needs this too - CaseDetail.tsx links here for a case's own
+        // arbitrator and for a fellow tribunal member, and that click was
+        // 403ing for anyone who wasn't staff. Scoped rather than opened
+        // outright - an arbitrator sees their own profile or a seatmate's,
+        // not the whole panel directory (that stays staff-only, via the
+        // separate GET /arbitrators listing).
+        if (! $user->isStaff() && ! $this->canViewAsArbitrator($id, $user)) {
+            return response()->json(['error' => 'Forbidden'], 403);
+        }
+
         $arbitrator = Arbitrator::with([
             'specializations', 'qualifications', 'registrations', 'conflicts',
             'assignments' => fn ($q) => $q->with('case:id,case_number,status,outcome')->orderByDesc('assigned_at'),
@@ -357,5 +371,30 @@ class ArbitratorController extends Controller
         }
 
         return response()->json($arbitrator);
+    }
+
+    private function canViewAsArbitrator(int $targetArbitratorId, User $user): bool
+    {
+        if ($user->role !== 'arbitrator') {
+            return false;
+        }
+
+        $viewer = Arbitrator::where('user_id', $user->id)->first();
+        if (! $viewer) {
+            return false;
+        }
+        if ((int) $viewer->id === $targetArbitratorId) {
+            return true;
+        }
+
+        $activeStatuses = ['nominated', 'appointed', 'accepted'];
+        $viewerTribunalIds = TribunalMember::where('arbitrator_id', $viewer->id)
+            ->whereIn('status', $activeStatuses)
+            ->pluck('tribunal_id');
+
+        return TribunalMember::where('arbitrator_id', $targetArbitratorId)
+            ->whereIn('status', $activeStatuses)
+            ->whereIn('tribunal_id', $viewerTribunalIds)
+            ->exists();
     }
 }

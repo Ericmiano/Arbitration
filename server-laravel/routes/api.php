@@ -84,7 +84,10 @@ Route::middleware(['auth.session', 'throttle:api'])->group(function () {
     Route::post('/tribunals/{tribunalId}/members/{memberId}/decline', [TribunalController::class, 'declineMember']);
     Route::post('/tribunals/{tribunalId}/members/{memberId}/withdraw', [TribunalController::class, 'withdrawMember'])->middleware('role:admin,registrar,staff');
     Route::post('/cases/{caseId}/conclude', [TribunalController::class, 'conclude']);
-    Route::patch('/cases/{caseId}/award-challenge', [TribunalController::class, 'recordAwardChallengeResolution'])->middleware('role:admin,registrar,staff');
+    // Admin/registrar only, not staff - this directly changes an
+    // arbitrator's permanent score, the same tier as onboarding and
+    // conflict declarations (RBAC audit follow-up).
+    Route::patch('/cases/{caseId}/award-challenge', [TribunalController::class, 'recordAwardChallengeResolution'])->middleware('role:admin,registrar');
 
     // Filings - a formal procedural submission grouping a main document
     // with its exhibits. Plain /documents uploads keep working unchanged
@@ -112,7 +115,10 @@ Route::middleware(['auth.session', 'throttle:api'])->group(function () {
     Route::get('/arbitrators/eligible', [ArbitratorController::class, 'eligible']);
     Route::get('/arbitrators/export', [ArbitratorController::class, 'export'])->middleware(['role:admin,registrar,staff', 'throttle:exports']);
     Route::post('/arbitrators/{arbitratorId}/conflicts', [ArbitratorController::class, 'declareConflict'])->middleware('role:admin,registrar');
-    Route::get('/arbitrators/{arbitratorId}', [ArbitratorController::class, 'show'])->middleware('role:admin,registrar,staff');
+    // Not role-gated here - staff always see a full profile, an arbitrator
+    // sees their own or a fellow tribunal member's; ArbitratorController::show()
+    // decides.
+    Route::get('/arbitrators/{arbitratorId}', [ArbitratorController::class, 'show']);
 
     // Assignment due-date extensions - the arbitrator-appointment
     // endpoints that used to live here moved to /cases/{caseId}/tribunal.
@@ -127,7 +133,10 @@ Route::middleware(['auth.session', 'throttle:api'])->group(function () {
     Route::post('/documents/{publicId}/versions', [DocumentController::class, 'storeVersion'])->middleware('throttle:uploads');
     Route::get('/documents/{publicId}/versions', [DocumentController::class, 'listVersions']);
     Route::get('/documents/{publicId}/versions/{versionNumber}', [DocumentController::class, 'downloadVersion']);
-    Route::patch('/documents/{publicId}/visibility', [DocumentController::class, 'updateVisibility'])->middleware('role:admin,registrar,staff');
+    // Admin/registrar only, not staff - a visibility mistake can expose a
+    // confidential document to a party who shouldn't see it; same tier as
+    // conflict declarations (RBAC audit follow-up).
+    Route::patch('/documents/{publicId}/visibility', [DocumentController::class, 'updateVisibility'])->middleware('role:admin,registrar');
 
     // Hearings
     Route::get('/hearings', [HearingController::class, 'index']);

@@ -79,6 +79,12 @@ export function CaseDetail() {
   const { caseId } = useParams();
   const { user } = useAuth();
   const isStaff = user?.role === 'admin' || user?.role === 'registrar' || user?.role === 'staff';
+  // Narrower than isStaff - award-challenge resolution and document
+  // visibility changes are admin/registrar only, not general staff
+  // (RBAC audit follow-up: both affect an arbitrator's permanent score or
+  // who can see a confidential document, the same tier as conflict
+  // declarations elsewhere in the app).
+  const isAdminOrRegistrar = user?.role === 'admin' || user?.role === 'registrar';
 
   const [caseRecord, setCaseRecord] = useState<Case | null>(null);
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
@@ -639,7 +645,7 @@ export function CaseDetail() {
 
               {caseRecord.status === 'concluded' && caseRecord.award_challenged &&
                 (caseRecord.award_challenge_resolution === 'pending' || caseRecord.award_challenge_resolution === null) &&
-                isStaff && (
+                isAdminOrRegistrar && (
                 <div className="mt-20 pt-16 border-t border-rule max-w-[420px]">
                   <div className="font-mono text-9.5 tracking-[0.12em] text-muted">AWARD CHALLENGE - AWAITING RESOLUTION</div>
                   <p className="mt-6 text-13 text-ink-2">
@@ -791,7 +797,7 @@ export function CaseDetail() {
                   <span className="flex-[0_0_104px] font-mono text-10 tracking-[0.09em] text-muted">
                     {doc.documentType.replace(/_/g, ' ').toUpperCase()}
                   </span>
-                  {isStaff ? (
+                  {isAdminOrRegistrar ? (
                     <select
                       value={doc.visibility}
                       onChange={(e) => handleVisibilityChange(doc.publicId, e.target.value)}
