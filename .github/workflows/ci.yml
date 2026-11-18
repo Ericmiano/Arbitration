@@ -90,3 +90,16 @@ jobs:
       - name: Type-check and build
         working-directory: client
         run: npm run build
+
+  security-scan:
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v5
+
+      # Named rule packs with metrics off: rules are downloaded, nothing about
+      # this code is sent anywhere (`--config auto` would require metrics).
+      # --error fails the job on any finding.
+      - name: Semgrep
+        run: semgrep scan --config p/php --config p/typescript --config p/react --config p/secrets --metrics=off --error

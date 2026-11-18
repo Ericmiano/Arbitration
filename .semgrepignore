@@ -1,0 +1,13 @@
+# Replaces Semgrep's built-in ignore list, so its defaults are repeated here.
+node_modules/
+vendor/
+build/
+dist/
+*.min.js
+test/
+tests/
+e2e/
+
+# Built React bundle committed for cPanel - minified output, not source.
+server-laravel/public/assets/
+server-laravel/storage/
