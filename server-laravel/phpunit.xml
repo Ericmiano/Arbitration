@@ -40,6 +40,11 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <!-- tests/TestCase.php sends this Origin so Sanctum starts a session;
+             pinned here so tests don't depend on a machine's .env (CI only
+             has .env.example, where these were missing). -->
+        <env name="FRONTEND_URL" value="http://localhost:5173"/>
+        <env name="SANCTUM_STATEFUL_DOMAINS" value="localhost:5173"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>

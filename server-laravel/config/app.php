@@ -61,7 +61,8 @@ return [
 
     // Absolute path OUTSIDE the public web root where uploaded case
     // documents are stored - matches the Node API's DOCUMENT_STORAGE_PATH.
-    'document_storage_path' => env('DOCUMENT_STORAGE_PATH', storage_path('app/documents')),
+    // `?:` not a default arg: a blank DOCUMENT_STORAGE_PATH= (as in .env.example) is "" not null.
+    'document_storage_path' => env('DOCUMENT_STORAGE_PATH') ?: storage_path('app/documents'),
     'max_upload_mb' => env('MAX_UPLOAD_MB', 25),
 
     // Target cadence for arbitrator case updates - shared by the reminder
