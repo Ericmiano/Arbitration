@@ -19,9 +19,3 @@ client/playwright-report/
 AAK-*-Report.pdf
 AAK-*-Detail.pdf
 
-# Dev-only static analysis (Larastan) - CI installs it via composer; keeps
-# ~89MB out of the committed (deploy) vendor/.
-server-laravel/vendor/phpstan/
-server-laravel/vendor/larastan/
-server-laravel/vendor/iamcal/
-server-laravel/vendor/bin/phpstan*
