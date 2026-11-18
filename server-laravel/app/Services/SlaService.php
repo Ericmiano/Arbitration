@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\SlaConfig;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use RuntimeException;
 
@@ -13,6 +14,7 @@ class SlaService
     // short TTL is cheap insurance against a direct edit going unseen for
     // too long rather than something invalidation needs to handle.
     private const CACHE_TTL_SECONDS = 3600;
+
     /**
      * Picks the SLA tier whose [min_value, max_value) band contains
      * disputeValue, for the given currency. Thresholds live in sla_config
@@ -39,8 +41,8 @@ class SlaService
         return ($from ?? Carbon::now())->copy()->addDays($config->target_days);
     }
 
-    /** @return \Illuminate\Support\Collection<int, SlaConfig> */
-    private static function configsForCurrency(string $currency): \Illuminate\Support\Collection
+    /** @return Collection<int, SlaConfig> */
+    private static function configsForCurrency(string $currency): Collection
     {
         return Cache::remember(
             "sla_config:{$currency}",

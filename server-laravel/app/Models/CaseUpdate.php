@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class CaseUpdate extends Model
 {
     protected $table = 'case_updates';
+
     const UPDATED_AT = null;
 
     protected $fillable = ['case_id', 'posted_by', 'note'];

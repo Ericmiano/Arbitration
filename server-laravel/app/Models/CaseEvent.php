@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class CaseEvent extends Model
 {
     protected $table = 'case_events';
+
     const UPDATED_AT = null;
 
     protected $fillable = [

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ArbitratorConflict extends Model
 {
     protected $table = 'arbitrator_conflicts';
+
     public $timestamps = false;
 
     protected $fillable = ['arbitrator_id', 'conflicted_party_id', 'conflicted_organization_id', 'reason', 'declared_at', 'expires_at'];

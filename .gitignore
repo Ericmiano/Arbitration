@@ -11,3 +11,17 @@ client/e2e/.auth/
 client/test-results/
 client/playwright-report/
 .DS_Store
+
+# Stray real-data exports/documents that have landed at the repo root during
+# local work - never meant to be committed (case data, generated reports).
+/storage/
+*.csv
+AAK-*-Report.pdf
+AAK-*-Detail.pdf
+
+# Dev-only static analysis (Larastan) - CI installs it via composer; keeps
+# ~89MB out of the committed (deploy) vendor/.
+server-laravel/vendor/phpstan/
+server-laravel/vendor/larastan/
+server-laravel/vendor/iamcal/
+server-laravel/vendor/bin/phpstan*

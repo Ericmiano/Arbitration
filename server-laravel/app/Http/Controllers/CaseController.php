@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\ArbitrationCase;
 use App\Models\Arbitrator;
+use App\Models\CaseEvent;
 use App\Models\Contract;
 use App\Models\Document;
+use App\Services\AuditService;
 use App\Services\CaseAccessService;
 use App\Services\CaseNumberService;
+use App\Services\CaseTimelineService;
 use App\Services\SlaService;
 use App\Support\Ids;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CaseController extends Controller
 {
@@ -192,8 +196,8 @@ class CaseController extends Controller
                 $case->parties()->attach($p['partyId'], ['role' => $p['role']]);
             }
 
-            \App\Services\AuditService::log(Auth::id(), 'case_created', 'case', $case->id, null, $request->ip());
-            \App\Services\CaseTimelineService::statusChanged(
+            AuditService::log(Auth::id(), 'case_created', 'case', $case->id, null, $request->ip());
+            CaseTimelineService::statusChanged(
                 (int) $case->id, null, $initialStatus, Auth::id(),
                 eventTitle: "Case {$case->case_number} filed",
             );
@@ -239,8 +243,8 @@ class CaseController extends Controller
 
         $case->update(['submission_agreement_doc_id' => $document->id, 'status' => 'pending_assignment']);
 
-        \App\Services\AuditService::log(Auth::id(), 'case_agreement_confirmed', 'case', $id, null, $request->ip());
-        \App\Services\CaseTimelineService::statusChanged(
+        AuditService::log(Auth::id(), 'case_agreement_confirmed', 'case', $id, null, $request->ip());
+        CaseTimelineService::statusChanged(
             $id, 'pending_agreement', 'pending_assignment', Auth::id(),
             eventTitle: 'Submission agreement confirmed',
         );
@@ -253,7 +257,7 @@ class CaseController extends Controller
      * first, with the current/most recent arbitrator attached - the
      * counterpart to ArbitratorController::export for AAK's records.
      */
-    public function export(): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function export(): StreamedResponse
     {
         $filename = 'cases-export-'.now()->format('Y-m-d').'.csv';
 
@@ -328,7 +332,7 @@ class CaseController extends Controller
             return response()->json(['error' => 'Case not found'], 404);
         }
 
-        $events = \App\Models\CaseEvent::where('case_id', $id)
+        $events = CaseEvent::where('case_id', $id)
             ->with('actor:id,full_name,email')
             ->orderBy('event_at')
             ->get();
@@ -373,7 +377,7 @@ class CaseController extends Controller
             return response()->json(['error' => 'That party is not on this case'], 404);
         }
 
-        \App\Services\AuditService::log(Auth::id(), 'case_party_representative_updated', 'case', $id, ['partyId' => $partyId], $request->ip());
+        AuditService::log(Auth::id(), 'case_party_representative_updated', 'case', $id, ['partyId' => $partyId], $request->ip());
 
         return response()->json($this->withCaseSummary(ArbitrationCase::query())->find($id));
     }

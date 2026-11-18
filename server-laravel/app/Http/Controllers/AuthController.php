@@ -20,7 +20,9 @@ use Illuminate\Validation\ValidationException;
 class AuthController extends Controller
 {
     private const MAX_FAILED_ATTEMPTS = 5;
+
     private const LOCKOUT_MINUTES = 15;
+
     private const MFA_CHALLENGE_TTL_SECONDS = 300;
 
     public function login(Request $request): JsonResponse

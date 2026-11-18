@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ArbitrationCase;
 use App\Models\Assignment;
 use App\Models\AssignmentExtension;
-use App\Models\ArbitrationCase;
 use App\Support\Ids;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -104,7 +104,7 @@ class AssignmentController extends Controller
             return response()->json(['error' => 'No pending extension request found'], 404);
         }
 
-        DB::transaction(function () use ($extension, $data, $id) {
+        DB::transaction(function () use ($extension, $data) {
             $extension->update(['status' => $data['decision'], 'decided_by' => Auth::id(), 'decided_at' => now()]);
 
             if ($data['decision'] === 'approved') {

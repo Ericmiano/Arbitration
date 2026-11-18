@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class CaseStatusHistory extends Model
 {
     protected $table = 'case_status_history';
+
     const UPDATED_AT = null;
 
     protected $fillable = ['case_id', 'from_status', 'to_status', 'changed_by_user_id', 'reason', 'notes'];

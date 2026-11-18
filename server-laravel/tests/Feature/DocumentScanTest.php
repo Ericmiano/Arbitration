@@ -48,7 +48,7 @@ class DocumentScanTest extends TestCase
 
     private function bindScanner(string $result): FakeDocumentScanner
     {
-        $scanner = new FakeDocumentScanner();
+        $scanner = new FakeDocumentScanner;
         $scanner->result = $result;
         $this->app->instance(DocumentScanner::class, $scanner);
 

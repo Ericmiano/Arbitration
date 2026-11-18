@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\Arbitrator;
 use App\Models\ArbitrationCase;
+use App\Models\Arbitrator;
 use App\Models\Assignment;
 use App\Models\CaseParty;
 use App\Models\Document;

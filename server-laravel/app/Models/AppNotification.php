@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class AppNotification extends Model
 {
     protected $table = 'notifications';
+
     const UPDATED_AT = null;
 
     protected $fillable = ['user_id', 'type', 'related_entity_type', 'related_entity_id', 'message', 'read_at'];

@@ -1,0 +1,12 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    paths:
+        - app/
+    # Level 5 of 10. Known findings at adoption (mostly relations without
+    # generic return types) live in phpstan-baseline.neon; CI fails only on
+    # new ones. Shrink it by fixing and re-running with --generate-baseline.
+    level: 5
+

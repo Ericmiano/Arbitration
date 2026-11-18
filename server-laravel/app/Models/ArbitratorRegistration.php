@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ArbitratorRegistration extends Model
 {
     protected $table = 'arbitrator_registrations';
+
     public $timestamps = false;
 
     protected $fillable = ['arbitrator_id', 'body', 'registration_number'];

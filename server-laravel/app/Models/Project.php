@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Project extends Model
 {
     protected $table = 'projects';
+
     const UPDATED_AT = null;
 
     protected $fillable = ['name', 'description', 'sector', 'value', 'currency', 'location'];

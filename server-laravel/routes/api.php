@@ -4,6 +4,7 @@ use App\Http\Controllers\ArbitratorController;
 use App\Http\Controllers\AssignmentController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CaseConclusionController;
 use App\Http\Controllers\CaseController;
 use App\Http\Controllers\CaseUpdateController;
 use App\Http\Controllers\DeadlineController;
@@ -83,11 +84,11 @@ Route::middleware(['auth.session', 'throttle:api'])->group(function () {
     Route::post('/tribunals/{tribunalId}/members/{memberId}/accept', [TribunalController::class, 'acceptMember']);
     Route::post('/tribunals/{tribunalId}/members/{memberId}/decline', [TribunalController::class, 'declineMember']);
     Route::post('/tribunals/{tribunalId}/members/{memberId}/withdraw', [TribunalController::class, 'withdrawMember'])->middleware('role:admin,registrar,staff');
-    Route::post('/cases/{caseId}/conclude', [TribunalController::class, 'conclude']);
+    Route::post('/cases/{caseId}/conclude', [CaseConclusionController::class, 'conclude']);
     // Admin/registrar only, not staff - this directly changes an
     // arbitrator's permanent score, the same tier as onboarding and
     // conflict declarations (RBAC audit follow-up).
-    Route::patch('/cases/{caseId}/award-challenge', [TribunalController::class, 'recordAwardChallengeResolution'])->middleware('role:admin,registrar');
+    Route::patch('/cases/{caseId}/award-challenge', [CaseConclusionController::class, 'recordAwardChallengeResolution'])->middleware('role:admin,registrar');
 
     // Filings - a formal procedural submission grouping a main document
     // with its exhibits. Plain /documents uploads keep working unchanged

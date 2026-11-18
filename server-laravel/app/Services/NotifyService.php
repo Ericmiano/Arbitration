@@ -6,6 +6,7 @@ use App\Mail\NotificationMail;
 use App\Models\AppNotification;
 use App\Models\Assignment;
 use App\Models\CaseParty;
+use App\Models\User;
 use Illuminate\Support\Facades\Mail;
 
 class NotifyService
@@ -60,7 +61,7 @@ class NotifyService
 
         AppNotification::insert($rows);
 
-        $recipients = \App\Models\User::whereIn('id', $userIds)->where('status', 'active')->pluck('email');
+        $recipients = User::whereIn('id', $userIds)->where('status', 'active')->pluck('email');
 
         foreach ($recipients as $email) {
             try {

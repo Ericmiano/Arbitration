@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Party extends Model
 {
     protected $table = 'parties';
+
     const UPDATED_AT = null;
 
     protected $fillable = ['user_id', 'type', 'organization_id', 'full_name', 'email', 'phone', 'address'];

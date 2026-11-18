@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Arbitrator;
 use App\Models\ArbitrationCase;
+use App\Models\Arbitrator;
 use App\Models\Assignment;
 use App\Models\Party;
 use App\Models\User;
@@ -28,6 +28,7 @@ use Illuminate\Support\Str;
 class ImportAakHistoricalRecords extends Command
 {
     protected $signature = 'aak:import-records {path : Path to the normalized JSON produced by normalize_aak.py}';
+
     protected $description = 'Imports AAK\'s real panel arbitrators and historical case register for test/dev data population';
 
     public function handle(): int

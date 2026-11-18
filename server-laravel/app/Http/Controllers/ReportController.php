@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Arbitrator;
 use App\Models\ArbitrationCase;
+use App\Models\Arbitrator;
 use App\Models\Assignment;
+use App\Models\CaseUpdate;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class ReportController extends Controller
@@ -36,7 +38,7 @@ class ReportController extends Controller
             ->with(['case:id,case_number', 'arbitrator:id,full_name'])
             ->get();
 
-        $latestUpdateByCase = \App\Models\CaseUpdate::select('case_id', DB::raw('MAX(created_at) as latest'))
+        $latestUpdateByCase = CaseUpdate::select('case_id', DB::raw('MAX(created_at) as latest'))
             ->whereIn('case_id', $ongoingAssignments->pluck('case_id'))
             ->groupBy('case_id')
             ->pluck('latest', 'case_id');
@@ -44,9 +46,9 @@ class ReportController extends Controller
         $needsUpdate = $ongoingAssignments->filter(function (Assignment $a) use ($latestUpdateByCase, $staleCutoff) {
             $lastActivity = $latestUpdateByCase[$a->case_id] ?? $a->assigned_at;
 
-            return \Illuminate\Support\Carbon::parse($lastActivity)->lt($staleCutoff);
+            return Carbon::parse($lastActivity)->lt($staleCutoff);
         })->map(function (Assignment $a) use ($latestUpdateByCase, $now) {
-            $lastActivity = \Illuminate\Support\Carbon::parse($latestUpdateByCase[$a->case_id] ?? $a->assigned_at);
+            $lastActivity = Carbon::parse($latestUpdateByCase[$a->case_id] ?? $a->assigned_at);
 
             return [
                 'assignmentId' => $a->id,

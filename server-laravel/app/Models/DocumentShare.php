@@ -8,7 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class DocumentShare extends Model
 {
     protected $table = 'document_shares';
+
     public $timestamps = false;
+
     public $incrementing = false;
 
     protected $fillable = ['document_id', 'party_id', 'granted_by', 'granted_at'];

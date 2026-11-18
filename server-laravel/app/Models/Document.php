@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Document extends Model
 {
     protected $table = 'documents';
+
     const UPDATED_AT = null;
 
     protected $fillable = [

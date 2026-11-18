@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\ScanDocumentJob;
 use App\Models\Document;
 use App\Models\DocumentVersion;
-use App\Jobs\ScanDocumentJob;
 use App\Services\AuditService;
 use App\Services\CaseAccessService;
 use App\Services\CaseTimelineService;

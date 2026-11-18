@@ -12,6 +12,7 @@ use Illuminate\Support\Carbon;
 class Arbitrator extends Model
 {
     protected $table = 'arbitrators';
+
     const UPDATED_AT = null;
 
     protected $fillable = [

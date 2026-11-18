@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class AssignmentExtension extends Model
 {
     protected $table = 'assignment_extensions';
+
     public $timestamps = false;
 
     protected $fillable = [

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ArbitrationCase;
 use App\Models\Arbitrator;
 use App\Models\ArbitratorScoreHistory;
 use App\Models\CaseUpdate;
@@ -10,11 +11,15 @@ use Illuminate\Support\Facades\DB;
 class ScoringService
 {
     private const WEIGHT_RESPONSIVENESS = 0.45;
+
     private const WEIGHT_OUTCOME = 0.4;
+
     private const WEIGHT_WORKLOAD = 0.15;
 
     private const NEUTRAL_BASELINE = 70;
+
     private const MIN_CASES_FOR_REAL_SCORE = 3;
+
     private const ROLLING_WINDOW = 10; // most recent N score-history rows feed the displayed score
 
     /**
@@ -124,7 +129,7 @@ class ScoringService
                 return null;
             }
 
-            $case = \App\Models\ArbitrationCase::find($caseId);
+            $case = ArbitrationCase::find($caseId);
             $correctedOutcomeScore = $case ? self::outcomeScoreForCase($case) : (float) $history->outcome_component;
 
             $correctedRawScore = self::WEIGHT_RESPONSIVENESS * (float) $history->responsiveness_component

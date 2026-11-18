@@ -27,7 +27,7 @@ return new class extends Migration
         // added via raw SQL, matching schema.sql's chk_conflict_target exactly.
         DB::statement(
             'ALTER TABLE arbitrator_conflicts ADD CONSTRAINT chk_conflict_target '
-            . 'CHECK (conflicted_party_id IS NOT NULL OR conflicted_organization_id IS NOT NULL)'
+            .'CHECK (conflicted_party_id IS NOT NULL OR conflicted_organization_id IS NOT NULL)'
         );
     }
 

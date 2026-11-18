@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class CaseConflictCheck extends Model
 {
     protected $table = 'case_conflict_checks';
+
     public $timestamps = false; // uses checked_at instead of created_at/updated_at
 
     protected $fillable = [

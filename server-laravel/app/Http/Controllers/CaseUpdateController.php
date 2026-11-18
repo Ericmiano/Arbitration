@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Arbitrator;
 use App\Models\ArbitrationCase;
+use App\Models\Arbitrator;
 use App\Models\CaseUpdate;
 use App\Services\AuditService;
 use App\Services\CaseAccessService;

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class DeadlineExtension extends Model
 {
     protected $table = 'deadline_extensions';
+
     public $timestamps = false; // uses requested_at/decided_at instead of created_at/updated_at
 
     protected $fillable = [

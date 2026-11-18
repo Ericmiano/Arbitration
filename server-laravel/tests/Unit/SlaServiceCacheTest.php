@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Services\SlaService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -29,7 +30,7 @@ class SlaServiceCacheTest extends TestCase
 
     public function test_due_date_is_computed_from_the_tiers_target_days(): void
     {
-        $from = \Carbon\Carbon::parse('2026-01-01');
+        $from = Carbon::parse('2026-01-01');
 
         $due = SlaService::computeDueDate('standard', 'KES', $from);
 

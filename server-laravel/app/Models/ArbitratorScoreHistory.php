@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ArbitratorScoreHistory extends Model
 {
     protected $table = 'arbitrator_score_history';
+
     public $timestamps = false;
 
     protected $fillable = [

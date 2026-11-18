@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\Arbitrator;
 use App\Models\ArbitrationCase;
+use App\Models\Arbitrator;
 use App\Models\User;
 
 class CaseAccessService

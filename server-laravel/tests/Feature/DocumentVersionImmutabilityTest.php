@@ -9,6 +9,7 @@ use App\Models\DocumentVersion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Tests\Support\FakeDocumentScanner;
 use Tests\TestCase;
@@ -44,7 +45,7 @@ class DocumentVersionImmutabilityTest extends TestCase
 
     private function bindScanner(string $result = 'clean'): void
     {
-        $scanner = new FakeDocumentScanner();
+        $scanner = new FakeDocumentScanner;
         $scanner->result = $result;
         $this->app->instance(DocumentScanner::class, $scanner);
     }
@@ -146,13 +147,13 @@ class DocumentVersionImmutabilityTest extends TestCase
         // audit follow-up), hence the separate actor here.
         $registrar = $this->makeUser('registrar');
         $this->postJson('/api/auth/logout')->assertStatus(200);
-        \Illuminate\Support\Facades\Auth::forgetGuards();
+        Auth::forgetGuards();
         $this->postJson('/api/auth/login', ['email' => $registrar->email, 'password' => 'CorrectHorse1!'])->assertStatus(200);
         $this->patchJson("/api/documents/{$publicId}/visibility", ['visibility' => 'shared_all_parties'])
             ->assertStatus(200);
 
         $this->postJson('/api/auth/logout')->assertStatus(200);
-        \Illuminate\Support\Facades\Auth::forgetGuards();
+        Auth::forgetGuards();
         $this->postJson('/api/auth/login', ['email' => $otherPartyUser->email, 'password' => 'CorrectHorse1!'])
             ->assertStatus(200);
         $this->postJson("/api/documents/{$publicId}/versions", ['file' => UploadedFile::fake()->createWithContent('v2.pdf', 'tampered')])

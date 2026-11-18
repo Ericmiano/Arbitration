@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class DocumentVersion extends Model
 {
     protected $table = 'document_versions';
+
     public $timestamps = false; // uses uploaded_at instead of created_at/updated_at
 
     protected $fillable = [

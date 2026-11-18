@@ -8,7 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class CaseParty extends Model
 {
     protected $table = 'case_parties';
+
     public $timestamps = false;
+
     public $incrementing = false;
 
     protected $fillable = ['case_id', 'party_id', 'role'];

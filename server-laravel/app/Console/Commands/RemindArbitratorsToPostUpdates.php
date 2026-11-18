@@ -2,12 +2,14 @@
 
 namespace App\Console\Commands;
 
+use App\Models\AppNotification;
 use App\Models\Assignment;
 use App\Models\CaseUpdate;
 use App\Models\User;
 use App\Services\NotifyService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Replaces the old date-based "flag overdue" job. A case running long isn't
@@ -23,6 +25,7 @@ use Illuminate\Support\Carbon;
 class RemindArbitratorsToPostUpdates extends Command
 {
     protected $signature = 'cases:remind-updates';
+
     protected $description = 'Reminds arbitrators to post a case update once their case has gone quiet, and flags long-silent cases to staff';
 
     public function handle(): int
@@ -34,7 +37,7 @@ class RemindArbitratorsToPostUpdates extends Command
             ->with(['case:id,case_number', 'arbitrator:id,user_id'])
             ->get();
 
-        $latestUpdateByCase = CaseUpdate::select('case_id', \Illuminate\Support\Facades\DB::raw('MAX(created_at) as latest'))
+        $latestUpdateByCase = CaseUpdate::select('case_id', DB::raw('MAX(created_at) as latest'))
             ->whereIn('case_id', $ongoingAssignments->pluck('case_id'))
             ->groupBy('case_id')
             ->pluck('latest', 'case_id');
@@ -88,7 +91,7 @@ class RemindArbitratorsToPostUpdates extends Command
         $since = Carbon::now()->subDay();
 
         foreach (array_filter($userIds) as $userId) {
-            $exists = \App\Models\AppNotification::where('user_id', $userId)
+            $exists = AppNotification::where('user_id', $userId)
                 ->where('type', $type)
                 ->where('related_entity_type', $relatedEntityType)
                 ->where('related_entity_id', $relatedEntityId)

@@ -36,6 +36,14 @@ jobs:
         working-directory: server-laravel
         run: composer install --no-interaction --prefer-dist
 
+      - name: Check formatting (Pint)
+        working-directory: server-laravel
+        run: vendor/bin/pint --test
+
+      - name: Static analysis (Larastan)
+        working-directory: server-laravel
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
       - name: Prepare environment
         working-directory: server-laravel
         run: |

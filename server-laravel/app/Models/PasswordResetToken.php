@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class PasswordResetToken extends Model
 {
     protected $table = 'password_reset_tokens';
+
     const UPDATED_AT = null;
 
     protected $fillable = ['user_id', 'token_hash', 'expires_at', 'used_at'];

@@ -2,14 +2,16 @@
 
 namespace Tests\Feature;
 
-use App\Models\Arbitrator;
 use App\Models\ArbitrationCase;
+use App\Models\Arbitrator;
 use App\Models\ArbitratorScoreHistory;
 use App\Models\Assignment;
 use App\Models\CaseTribunal;
 use App\Models\TribunalMember;
 use App\Models\User;
+use App\Services\ScoringService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -72,7 +74,7 @@ class ScoringFairnessTest extends TestCase
             'status' => 'recused', 'assigned_at' => now()->subMonth(), 'due_date' => now()->addMonth(),
         ]);
 
-        $result = \App\Services\ScoringService::recalculate($arbitrator->id, $completedCase->id);
+        $result = ScoringService::recalculate($arbitrator->id, $completedCase->id);
 
         $this->assertEquals(100.0, $result['workloadScore']);
     }
@@ -95,7 +97,7 @@ class ScoringFairnessTest extends TestCase
             'status' => 'withdrawn', 'assigned_at' => now()->subMonth(), 'due_date' => now()->addMonth(),
         ]);
 
-        $result = \App\Services\ScoringService::recalculate($arbitrator->id, $completedCase->id);
+        $result = ScoringService::recalculate($arbitrator->id, $completedCase->id);
 
         $this->assertSame(50.0, $result['workloadScore']);
     }
@@ -134,7 +136,7 @@ class ScoringFairnessTest extends TestCase
         ]);
         $case->update(['status' => 'concluded', 'outcome' => 'award_issued', 'award_challenged' => true, 'award_challenge_resolution' => 'pending']);
 
-        $result = \App\Services\ScoringService::recalculate($arbitrator->id, $case->id);
+        $result = ScoringService::recalculate($arbitrator->id, $case->id);
 
         $this->assertSame(100.0, $result['outcomeScore']);
     }
@@ -170,7 +172,7 @@ class ScoringFairnessTest extends TestCase
         // Resolving a challenge is admin/registrar only, not staff (RBAC
         // audit follow-up).
         $this->postJson('/api/auth/logout')->assertStatus(200);
-        \Illuminate\Support\Facades\Auth::forgetGuards();
+        Auth::forgetGuards();
         $this->postJson('/api/auth/login', ['email' => $registrar->email, 'password' => 'CorrectHorse1!'])->assertStatus(200);
         $this->patchJson("/api/cases/{$case->id}/award-challenge", ['resolution' => 'upheld'])
             ->assertStatus(200);
@@ -202,7 +204,7 @@ class ScoringFairnessTest extends TestCase
         ])->assertStatus(200);
 
         $this->postJson('/api/auth/logout')->assertStatus(200);
-        \Illuminate\Support\Facades\Auth::forgetGuards();
+        Auth::forgetGuards();
         $this->postJson('/api/auth/login', ['email' => $registrar->email, 'password' => 'CorrectHorse1!'])->assertStatus(200);
         $this->patchJson("/api/cases/{$case->id}/award-challenge", ['resolution' => 'dismissed'])
             ->assertStatus(200);

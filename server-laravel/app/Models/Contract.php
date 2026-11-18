@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Contract extends Model
 {
     protected $table = 'contracts';
+
     const UPDATED_AT = null;
 
     protected $fillable = [
