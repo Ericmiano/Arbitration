@@ -224,6 +224,10 @@ export interface Arbitrator {
   /** Bare shape from GET /arbitrators (list) - use ArbitratorProfile for GET /arbitrators/:id. */
   assignments?: Array<{ id: string; case_id: string; status: string; due_date: string }>;
   priorEngagementFlags?: Array<{ caseId: number; caseNumber: string; partyId: number }>;
+  /** GET /arbitrators/eligible only: 0-100 blend of experience, case frequency and time since last case. */
+  matchScore?: number;
+  recent_case_count?: number;
+  lastAssignedAt?: string | null;
 }
 
 export interface ArbitratorScoreHistoryEntry {

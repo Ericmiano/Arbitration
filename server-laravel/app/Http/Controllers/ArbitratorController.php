@@ -2,19 +2,23 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Arbitrator;
 use App\Models\ArbitrationCase;
+use App\Models\Arbitrator;
+use App\Models\ArbitratorConflict;
+use App\Models\CaseParty;
 use App\Models\TribunalMember;
 use App\Models\User;
 use App\Services\ConflictService;
 use App\Support\Ids;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ArbitratorController extends Controller
 {
@@ -180,7 +184,7 @@ class ArbitratorController extends Controller
      * how long they've been doing arbitration and the cases they've
      * handled starting from the most recent.
      */
-    public function export(): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function export(): StreamedResponse
     {
         $arbitrators = Arbitrator::with(['assignments' => fn ($q) => $q->with('case:id,case_number,category,status')->orderByDesc('assigned_at')])
             ->orderBy('full_name')
@@ -210,6 +214,7 @@ class ArbitratorController extends Controller
 
                 if ($arbitrator->assignments->isEmpty()) {
                     fputcsv($out, [...$base, '', '', '', '', '']);
+
                     continue;
                 }
 
@@ -255,7 +260,7 @@ class ArbitratorController extends Controller
         }
 
         $user = Auth::user();
-        $isLinkedParty = $user->role === 'party' && \App\Models\CaseParty::where('case_id', $caseId)
+        $isLinkedParty = $user->role === 'party' && CaseParty::where('case_id', $caseId)
             ->whereHas('party', fn ($q) => $q->where('user_id', $user->id))->exists();
         if (! $user->isStaff() && ! $isLinkedParty) {
             return response()->json(['error' => 'Forbidden'], 403);
@@ -265,7 +270,8 @@ class ArbitratorController extends Controller
         }
 
         $activeArbitrators = Arbitrator::where('status', 'active')
-            ->with('specializations')
+            ->with(['specializations', 'lastAssignment'])
+            ->withCount(['assignments as recent_case_count' => fn ($q) => $q->where('assigned_at', '>=', now()->subYear())])
             ->orderByDesc('score')
             ->get();
 
@@ -284,8 +290,11 @@ class ArbitratorController extends Controller
             })
             ->filter(fn ($row) => ! $row['conflicts']['blocked'])
             ->map(function ($row) use ($suggestedSpecializations, $suggestedCategory) {
-                $data = $row['arbitrator']->toArray();
+                $arbitrator = $row['arbitrator'];
+                $data = $arbitrator->toArray();
                 $data['priorEngagementFlags'] = $row['conflicts']['priorEngagements'];
+                $data['lastAssignedAt'] = $arbitrator->lastAssignment?->assigned_at?->toDateString();
+                $data['matchScore'] = self::matchScore($arbitrator);
 
                 $arbitratorSpecializations = collect($data['specializations'] ?? [])
                     ->map(fn ($s) => mb_strtolower($s['specialization'] ?? ''));
@@ -295,12 +304,50 @@ class ArbitratorController extends Controller
 
                 return $data;
             })
-            // Stable sort: AI-recommended matches float to the top, but the
-            // existing score ordering is preserved within each group.
-            ->sortByDesc('aiRecommended')
+            // AI specialization matches first, then the blended match score
+            // (experience + case frequency + time since last case), with the
+            // performance score as the final tiebreak.
+            ->sortBy([
+                ['aiRecommended', 'desc'],
+                ['matchScore', 'desc'],
+                ['score', 'desc'],
+            ])
             ->values();
 
+        // Parties only need enough to choose - not contact details, internal
+        // scores, or other cases' activity (prior engagements, workload).
+        if ($isLinkedParty) {
+            $eligible = $eligible->map(fn ($a) => Arr::only($a, [
+                'id', 'full_name', 'current_position', 'years_of_practice', 'years_as_arbitrator',
+                'specializations', 'aiRecommended', 'matchScore',
+            ]));
+        }
+
         return response()->json($eligible);
+    }
+
+    /**
+     * 0-100 recommendation strength, blending the criteria AAK asked for:
+     * experience (45: field years capped at 30, arbitration years capped at
+     * 20), case frequency (30: full marks at 0 cases in the last 12 months,
+     * zero at 4+), and time since last case (25: full marks at a year or
+     * never assigned). Frequency + recency together rotate work across the
+     * panel instead of the most senior names winning every case.
+     */
+    private static function matchScore(Arbitrator $arbitrator): int
+    {
+        // Field years aren't recorded for every arbitrator yet - their panel
+        // years are a safe lower bound rather than treating them as zero.
+        $fieldYears = $arbitrator->years_of_practice ?: $arbitrator->years_as_arbitrator;
+        $experience = min($fieldYears, 30) / 30 * 25 + min($arbitrator->years_as_arbitrator, 20) / 20 * 20;
+
+        $frequency = max(0, 1 - ($arbitrator->recent_case_count ?? 0) / 4) * 30;
+
+        $lastAt = $arbitrator->lastAssignment?->assigned_at;
+        $daysIdle = $lastAt ? min(max($lastAt->diffInDays(now()), 0), 365) : 365;
+        $recency = $daysIdle / 365 * 25;
+
+        return (int) round($experience + $frequency + $recency);
     }
 
     public function declareConflict(Request $request, string $arbitratorId): JsonResponse
@@ -325,7 +372,7 @@ class ArbitratorController extends Controller
             return response()->json(['error' => 'Either partyId or organizationId is required'], 400);
         }
 
-        $conflict = \App\Models\ArbitratorConflict::create([
+        $conflict = ArbitratorConflict::create([
             'arbitrator_id' => $id,
             'conflicted_party_id' => $data['partyId'] ?? null,
             'conflicted_organization_id' => $data['organizationId'] ?? null,

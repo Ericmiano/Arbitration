@@ -67,7 +67,7 @@ return [
     // Target cadence for arbitrator case updates - shared by the reminder
     // job, the "needs update" report section, and the responsiveness
     // scoring component, so all three agree on what "on pace" means.
-    'case_update_target_days' => env('CASE_UPDATE_TARGET_DAYS', 14),
+    'case_update_target_days' => env('CASE_UPDATE_TARGET_DAYS', 90),
 
     /*
     |--------------------------------------------------------------------------
