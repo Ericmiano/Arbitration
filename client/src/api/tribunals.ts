@@ -6,11 +6,6 @@ export async function createTribunal(caseId: string, tribunalType: TribunalType)
   return data;
 }
 
-export async function getTribunal(caseId: string): Promise<Tribunal[]> {
-  const { data } = await apiClient.get(`/cases/${caseId}/tribunal`);
-  return data;
-}
-
 export async function appointMember(
   tribunalId: string,
   arbitratorId: string,

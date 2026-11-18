@@ -60,7 +60,8 @@ echo "$(date -Iseconds) Backup written: $DUMP_FILE ($(du -h "$DUMP_FILE" | cut -
 # case filings, awards, correspondence. Skipped gracefully if the folder
 # doesn't exist yet (e.g. a fresh install with no uploads).
 if [ -n "${DOCUMENT_STORAGE_PATH:-}" ] && [ -d "$DOCUMENT_STORAGE_PATH" ]; then
-  tar -czf "$DOCS_ARCHIVE" -C "$(dirname "$DOCUMENT_STORAGE_PATH")" "$(basename "$DOCUMENT_STORAGE_PATH")"
+  # --force-local: a Windows path like C:/... would otherwise be read as host "C".
+  tar --force-local -czf "$DOCS_ARCHIVE" -C "$(dirname "$DOCUMENT_STORAGE_PATH")" "$(basename "$DOCUMENT_STORAGE_PATH")"
   echo "$(date -Iseconds) Backup written: $DOCS_ARCHIVE ($(du -h "$DOCS_ARCHIVE" | cut -f1))"
 else
   echo "$(date -Iseconds) Skipping document backup: $DOCUMENT_STORAGE_PATH not found"
