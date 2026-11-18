@@ -38,11 +38,11 @@ jobs:
 
       - name: Check formatting (Pint)
         working-directory: server-laravel
-        run: vendor/bin/pint --test
+        run: php vendor/bin/pint --test
 
       - name: Static analysis (Larastan)
         working-directory: server-laravel
-        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+        run: php vendor/bin/phpstan analyse --no-progress --memory-limit=1G
 
       - name: Prepare environment
         working-directory: server-laravel
