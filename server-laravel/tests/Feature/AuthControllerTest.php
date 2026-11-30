@@ -69,6 +69,14 @@ class AuthControllerTest extends TestCase
         $response->assertStatus(403);
     }
 
+    public function test_an_inactive_account_with_a_wrong_password_looks_like_any_other_failure(): void
+    {
+        $user = $this->makeUser(overrides: ['status' => 'suspended']);
+
+        $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'wrong'])
+            ->assertStatus(401)->assertJson(['error' => 'Invalid email or password']);
+    }
+
     public function test_me_returns_401_when_not_authenticated(): void
     {
         $this->getJson('/api/auth/me')->assertStatus(401);

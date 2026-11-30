@@ -25,6 +25,10 @@ class SecurityHeaders
     {
         $response = $next($request);
 
+        // PHP adds this at the SAPI level (expose_php), advertising the exact
+        // PHP version to anyone scanning for known-vulnerable builds.
+        header_remove('X-Powered-By');
+
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('X-Frame-Options', 'DENY');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');

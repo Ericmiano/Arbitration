@@ -7,6 +7,7 @@ use App\Models\ArbitratorScoreHistory;
 use App\Models\Assignment;
 use App\Models\CaseTribunal;
 use App\Services\AuditService;
+use App\Services\CaseAccessService;
 use App\Services\CaseTimelineService;
 use App\Services\ScoringService;
 use App\Support\Ids;
@@ -51,14 +52,19 @@ class CaseConclusionController extends Controller
         // same 'ongoing' read (AAK Arbitration System Audit, A-10).
         return DB::transaction(function () use ($id, $data, $request) {
             $case = ArbitrationCase::where('id', $id)->lockForUpdate()->first();
-            if (! $case) {
+            $user = Auth::user();
+            // Before any status branch: the idempotent-repeat path below
+            // returns arbitrator scores, so it must never be reachable by a
+            // user with no access to this case (pentest, Nov 2026).
+            if (! $case || ! CaseAccessService::canAccess($id, $user)) {
                 return response()->json(['error' => 'Case not found'], 404);
             }
             if ($case->status !== 'ongoing') {
                 // A repeat of the same request that already succeeded gets
                 // back the result it produced, not a confusing error - the
                 // scores already computed are still on record per-arbitrator.
-                if ($case->status === 'concluded') {
+                // Parties never see internal scores.
+                if ($case->status === 'concluded' && ($user->isStaff() || $user->role === 'arbitrator')) {
                     $existing = $this->existingConclusionScores($id);
                     if ($existing !== null) {
                         return response()->json(['message' => 'Case concluded', 'scores' => $existing]);
@@ -73,7 +79,6 @@ class CaseConclusionController extends Controller
                 return response()->json(['error' => 'No constituted tribunal found for this case'], 400);
             }
 
-            $user = Auth::user();
             $isOwningArbitrator = $user->role === 'arbitrator'
                 && $tribunal->activeMembers->contains(fn ($m) => (int) $m->arbitrator->user_id === (int) $user->id);
             if (! Auth::user()->isStaff() && ! $isOwningArbitrator) {

@@ -10,6 +10,7 @@ use App\Models\CaseTribunal;
 use App\Models\TribunalMember;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -89,6 +90,24 @@ class ConcludeIdempotencyTest extends TestCase
         $this->assertSame($first->json('scores'), $second->json('scores'));
         $this->assertSame(1, ArbitratorScoreHistory::where('case_id', $case->id)->count());
         $this->assertSame(1, $arbitrator->fresh()->cases_closed_count);
+    }
+
+    public function test_concluded_case_scores_are_not_returned_to_an_unrelated_user(): void
+    {
+        $staff = $this->makeUser('staff');
+        [$case] = $this->makeOngoingCaseWithTribunal($staff);
+        $this->actingAs($staff)->postJson("/api/cases/{$case->id}/conclude", ['outcome' => 'award_issued'])
+            ->assertStatus(200);
+
+        $outsider = $this->makeUser('arbitrator');
+        Arbitrator::create(['user_id' => $outsider->id, 'full_name' => 'Outsider', 'status' => 'active', 'joined_at' => now()]);
+        // Drop the staff session from the request above before switching user.
+        Auth::forgetGuards();
+        $this->flushSession();
+
+        $this->actingAs($outsider)->postJson("/api/cases/{$case->id}/conclude", ['outcome' => 'award_issued'])
+            ->assertStatus(404)
+            ->assertJsonMissing(['scores']);
     }
 
     public function test_concluding_a_case_with_no_constituted_tribunal_changes_nothing(): void

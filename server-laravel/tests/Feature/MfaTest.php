@@ -146,6 +146,24 @@ class MfaTest extends TestCase
         $this->assertNotNull($user->fresh()->locked_until);
     }
 
+    public function test_re_entering_the_password_does_not_reset_failed_mfa_attempts(): void
+    {
+        $user = $this->makeUser();
+        $setup = $this->actingAs($user)->postJson('/api/auth/mfa/setup')->assertStatus(200);
+        $this->actingAs($user)->postJson('/api/auth/mfa/confirm', ['code' => $this->totpFor($setup->json('secret'))])->assertStatus(200);
+        Auth::forgetGuards();
+
+        $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'CorrectHorse1!'])->assertStatus(200);
+        for ($i = 0; $i < 4; $i++) {
+            $this->postJson('/api/auth/mfa/verify', ['code' => '000000'])->assertStatus(401);
+        }
+        // Starting over with the known password must not wipe those 4 guesses.
+        $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'CorrectHorse1!'])->assertStatus(200);
+        $this->postJson('/api/auth/mfa/verify', ['code' => '000000'])->assertStatus(401);
+
+        $this->assertNotNull($user->fresh()->locked_until);
+    }
+
     public function test_disabling_mfa_requires_the_current_password(): void
     {
         $user = $this->makeUser();

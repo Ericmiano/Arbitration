@@ -36,6 +36,10 @@ jobs:
         working-directory: server-laravel
         run: composer install --no-interaction --prefer-dist
 
+      - name: Check dependencies for known vulnerabilities
+        working-directory: server-laravel
+        run: composer audit --no-interaction
+
       - name: Check formatting (Pint)
         working-directory: server-laravel
         run: php vendor/bin/pint --test
@@ -86,6 +90,10 @@ jobs:
       - name: Install dependencies
         working-directory: client
         run: npm ci
+
+      - name: Check dependencies for known vulnerabilities
+        working-directory: client
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Type-check and build
         working-directory: client

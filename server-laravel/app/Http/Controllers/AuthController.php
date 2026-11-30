@@ -25,6 +25,11 @@ class AuthController extends Controller
 
     private const MFA_CHALLENGE_TTL_SECONDS = 300;
 
+    // Hash of a random, discarded password - checked against when the email
+    // has no account so that response takes as long as a real wrong password
+    // (pentest, Nov 2026: ~60ms vs ~530ms let anyone test which emails exist).
+    private const TIMING_DUMMY_HASH = '$2y$12$ihpmNPjjL.YWW9qiXfTcUuTr.NlAH0VJ0JianV8F48/b9RAjbxcjK';
+
     public function login(Request $request): JsonResponse
     {
         try {
@@ -45,6 +50,8 @@ class AuthController extends Controller
             // is none to attribute it to, and logging the attempted email
             // here would itself accumulate a list of guessed addresses. The
             // route's rate limiter is the control for this case, not the log.
+            Hash::check($data['password'], self::TIMING_DUMMY_HASH);
+
             return $invalidCredentials();
         }
 
@@ -52,10 +59,6 @@ class AuthController extends Controller
             AuditService::log($user->id, 'login_blocked_locked_account', 'user', $user->id, null, $request->ip());
 
             return response()->json(['error' => 'Account temporarily locked. Try again later.'], 423);
-        }
-
-        if ($user->status !== 'active') {
-            return response()->json(['error' => 'Account is not active'], 403);
         }
 
         if (! Hash::check($data['password'], $user->password_hash)) {
@@ -79,9 +82,17 @@ class AuthController extends Controller
             return $invalidCredentials();
         }
 
-        $user->update(['failed_login_count' => 0, 'locked_until' => null]);
+        // Only after the password is proven - otherwise this told anyone
+        // which emails belong to suspended accounts.
+        if ($user->status !== 'active') {
+            return response()->json(['error' => 'Account is not active'], 403);
+        }
 
         if ($user->mfa_enabled) {
+            // The failed-attempt counter is NOT reset here: re-entering a
+            // known password must not wipe out failed MFA guesses, or the
+            // lockout never triggers for MFA (pentest, Nov 2026). verifyMfa()
+            // resets it on a successful code.
             // Password verified, but no session/auth is established yet -
             // the pending state lives in the (already-started regardless of
             // auth status) session itself, short-lived and cleared the
@@ -95,7 +106,7 @@ class AuthController extends Controller
             return response()->json(['mfaRequired' => true]);
         }
 
-        $user->update(['last_login_at' => now()]);
+        $user->update(['failed_login_count' => 0, 'locked_until' => null, 'last_login_at' => now()]);
         Auth::login($user);
         $request->session()->regenerate();
         // See EnsureAuthenticated - this session stays valid only as long
