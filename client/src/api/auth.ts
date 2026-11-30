@@ -19,6 +19,11 @@ export async function login(
   return { email: data.email, role: data.role };
 }
 
+/** Emails a fresh sign-in code (replacing the last one) for the sign-in in progress. */
+export async function resendLoginCode(): Promise<void> {
+  await apiClient.post('/auth/mfa/resend');
+}
+
 /** Step 2 of login - the emailed 6-digit code, or an authenticator code / recovery code. */
 export async function verifyMfa(code: string): Promise<{ email: string; role: string }> {
   const { data } = await apiClient.post('/auth/mfa/verify', { code });

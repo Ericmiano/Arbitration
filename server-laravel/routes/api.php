@@ -32,6 +32,8 @@ Route::post('/auth/login', [AuthController::class, 'login'])->middleware('thrott
 // auth.session (no session exists yet), same throttle as the password step
 // since guessing a code here is the same brute-force shape.
 Route::post('/auth/mfa/verify', [AuthController::class, 'verifyMfa'])->middleware('throttle:login');
+// Same budget again: a resend can't be used to flood someone's inbox.
+Route::post('/auth/mfa/resend', [AuthController::class, 'resendLoginCode'])->middleware('throttle:login');
 
 // Shared budget for both reset endpoints, independent of the login limiter.
 Route::post('/auth/request-password-reset', [AuthController::class, 'requestPasswordReset'])->middleware('throttle:password-reset');

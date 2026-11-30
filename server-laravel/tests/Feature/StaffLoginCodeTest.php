@@ -84,6 +84,27 @@ class StaffLoginCodeTest extends TestCase
         $this->postJson('/api/auth/mfa/verify', ['code' => $code])->assertStatus(401);
     }
 
+    public function test_resend_replaces_the_code_and_the_old_one_stops_working(): void
+    {
+        $staff = $this->makeUser('registrar');
+        $this->postJson('/api/auth/login', ['email' => $staff->email, 'password' => 'CorrectHorse1!'])->assertOk();
+
+        $this->postJson('/api/auth/mfa/resend')->assertOk();
+
+        $codes = Mail::sent(LoginCodeMail::class)->map(fn (LoginCodeMail $m) => $m->code)->values();
+        $this->assertCount(2, $codes);
+        if ($codes[0] !== $codes[1]) {
+            $this->postJson('/api/auth/mfa/verify', ['code' => $codes[0]])->assertStatus(401);
+        }
+        $this->postJson('/api/auth/mfa/verify', ['code' => $codes[1]])->assertOk();
+    }
+
+    public function test_resend_needs_a_password_verified_sign_in(): void
+    {
+        $this->postJson('/api/auth/mfa/resend')->assertStatus(401);
+        Mail::assertNothingSent();
+    }
+
     public function test_non_staff_are_not_sent_a_code(): void
     {
         $arbitrator = $this->makeUser('arbitrator');

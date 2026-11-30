@@ -1,7 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import type { MfaMethod } from '../api/auth';
+import { resendLoginCode, type MfaMethod } from '../api/auth';
 import aakMark from '../assets/aak-logo-mark.webp';
 import { usePageTitle } from '../lib/usePageTitle';
 
@@ -20,6 +20,8 @@ export function Login() {
   const [awaitingMfa, setAwaitingMfa] = useState<MfaMethod | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   if (!loading && user) {
     return <Navigate to="/dashboard" replace />;
@@ -33,9 +35,26 @@ export function Login() {
       const { mfaMethod } = await login(email, password);
       setAwaitingMfa(mfaMethod);
     } catch (err) {
+      // 503 = password accepted but the code email failed - go to the code
+      // screen anyway so "Send a new code" can retry it.
+      if ((err as { response?: { status?: number } }).response?.status === 503) setAwaitingMfa('email');
       setError(serverMessage(err) ?? 'Invalid email or password');
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleResendCode() {
+    setError(null);
+    setNotice(null);
+    setResending(true);
+    try {
+      await resendLoginCode();
+      setNotice(`A new code is on its way to ${email}. Only the newest code works.`);
+    } catch (err) {
+      setError(serverMessage(err) ?? 'Could not send a new code. Try again in a moment.');
+    } finally {
+      setResending(false);
     }
   }
 
@@ -62,7 +81,7 @@ export function Login() {
               <h1 className="m-0 text-20 font-semibold tracking-[-0.02em]">Check your email</h1>
               <p className="mt-8 mb-0 text-15 text-ink-2 leading-[1.5]">
                 We sent a 6-digit sign-in code to <strong>{email}</strong>. It expires in 10 minutes. Not there? Check
-                spam, or go back and sign in again for a new code.
+                spam, or send a new code below.
               </p>
             </>
           ) : (
@@ -95,6 +114,12 @@ export function Login() {
               </p>
             )}
 
+            {notice && (
+              <p role="status" className="text-15 text-green">
+                {notice}
+              </p>
+            )}
+
             <button
               type="submit"
               disabled={submitting}
@@ -103,9 +128,21 @@ export function Login() {
               {submitting ? 'Verifying...' : 'Verify'}
             </button>
 
+            {awaitingMfa === 'email' && (
+              <button
+                type="button"
+                onClick={handleResendCode}
+                disabled={resending}
+                className="bg-transparent border-0 p-0 text-15 text-ink cursor-pointer underline hover:text-red text-left disabled:opacity-60 disabled:cursor-wait"
+              >
+                {resending ? 'Sending...' : 'Send a new code'}
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => {
+                setNotice(null);
                 setAwaitingMfa(null);
                 setMfaCode('');
                 setError(null);

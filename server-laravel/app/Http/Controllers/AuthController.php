@@ -45,6 +45,27 @@ class AuthController extends Controller
         return $failed;
     }
 
+    /**
+     * Emails a fresh one-time sign-in code, replacing any earlier one and
+     * restarting its 10 minutes. Only the hash is kept, in the server-side
+     * session. Null on success, otherwise the error response to return.
+     */
+    private function sendLoginCode(Request $request, User $user): ?JsonResponse
+    {
+        $code = (string) random_int(100000, 999999);
+        $request->session()->put('mfa_email_code_hash', hash('sha256', $code));
+        $request->session()->put('mfa_pending_at', now()->timestamp);
+        try {
+            Mail::to($user->email)->send(new LoginCodeMail($code));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json(['error' => 'Could not send your sign-in code. Try again in a moment.'], 503);
+        }
+
+        return null;
+    }
+
     /** Null while the account may try again, otherwise the "wait N seconds" response. */
     private function waitResponse(User $user): ?JsonResponse
     {
@@ -127,18 +148,8 @@ class AuthController extends Controller
             $request->session()->put('mfa_pending_user_id', $user->id);
             $request->session()->put('mfa_pending_at', now()->timestamp);
 
-            if ($emailCode) {
-                // Only the hash is kept, and only in the server-side session.
-                $code = (string) random_int(100000, 999999);
-                $request->session()->put('mfa_email_code_hash', hash('sha256', $code));
-                try {
-                    Mail::to($user->email)->send(new LoginCodeMail($code));
-                } catch (\Throwable $e) {
-                    report($e);
-                    $request->session()->forget(['mfa_pending_user_id', 'mfa_pending_at', 'mfa_email_code_hash']);
-
-                    return response()->json(['error' => 'Could not send your sign-in code. Try again in a moment.'], 503);
-                }
+            if ($emailCode && ($failed = $this->sendLoginCode($request, $user))) {
+                return $failed;
             }
 
             AuditService::log($user->id, 'login_password_verified_mfa_pending', 'user', $user->id, ['method' => $emailCode ? 'email' : 'app'], $request->ip());
@@ -232,6 +243,30 @@ class AuthController extends Controller
             'role' => $user->role,
             'fullName' => $fullName,
         ]);
+    }
+
+    /**
+     * "Send a new code" on the sign-in code screen, for when the first email
+     * never arrives. Only for a sign-in that already passed the password step
+     * in this session; rate-limited with login (throttle:login).
+     */
+    public function resendLoginCode(Request $request): JsonResponse
+    {
+        $userId = $request->session()->get('mfa_pending_user_id');
+        $user = $userId && $request->session()->has('mfa_email_code_hash') ? User::find($userId) : null;
+        if (! $user || $user->status !== 'active') {
+            return response()->json(['error' => 'This sign-in attempt has expired - please sign in again'], 401);
+        }
+        if ($wait = $this->waitResponse($user)) {
+            return $wait;
+        }
+        if ($failed = $this->sendLoginCode($request, $user)) {
+            return $failed;
+        }
+
+        AuditService::log($user->id, 'login_code_resent', 'user', $user->id, null, $request->ip());
+
+        return response()->json(['message' => 'A new code has been sent.']);
     }
 
     public function requestPasswordReset(Request $request): JsonResponse
