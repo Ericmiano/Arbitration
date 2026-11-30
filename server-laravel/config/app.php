@@ -70,6 +70,12 @@ return [
     // scoring component, so all three agree on what "on pace" means.
     'case_update_target_days' => env('CASE_UPDATE_TARGET_DAYS', 90),
 
+    // Recommend-only mode (Nov 2026): the system is used just to recommend and
+    // assign arbitrators. Routes marked `full_mode` (documents, hearings,
+    // filings, deadlines, outcomes, progress updates, extensions) answer 404 and
+    // only AAK staff can sign in. Mirrors RECOMMEND_ONLY in client/src/lib/scope.ts.
+    'recommend_only' => filter_var(env('RECOMMEND_ONLY', true), FILTER_VALIDATE_BOOL),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

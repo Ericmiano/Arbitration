@@ -4,6 +4,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
+import { RECOMMEND_ONLY } from './lib/scope';
 import { ForgotPassword } from './pages/ForgotPassword';
 import { Login } from './pages/Login';
 import { NotFound } from './pages/NotFound';
@@ -46,8 +47,8 @@ export default function App() {
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/cases" element={<Cases />} />
                 <Route path="/cases/:caseId" element={<CaseDetail />} />
-                <Route path="/documents" element={<DocumentRegister />} />
-                <Route path="/hearings" element={<Hearings />} />
+                {!RECOMMEND_ONLY && <Route path="/documents" element={<DocumentRegister />} />}
+                {!RECOMMEND_ONLY && <Route path="/hearings" element={<Hearings />} />}
                 <Route path="/notifications" element={<Notifications />} />
                 <Route path="/settings" element={<Settings />} />
                 <Route element={<ProtectedRoute allowedRoles={['admin', 'registrar', 'staff']} />}>

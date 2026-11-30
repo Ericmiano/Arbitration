@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureAuthenticated;
+use App\Http\Middleware\EnsureFullMode;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\AuthenticationException;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'auth.session' => EnsureAuthenticated::class,
             'role' => EnsureRole::class,
+            'full_mode' => EnsureFullMode::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createCase } from '../api/cases';
 import { uploadDocument } from '../api/documents';
+import { RECOMMEND_ONLY } from '../lib/scope';
 import { listParties } from '../api/parties';
 import { listProjects } from '../api/projects';
 import { formatMoney } from '../lib/caseDisplay';
@@ -298,7 +299,7 @@ export function NewCase() {
       <div className="px-24 pt-22 pb-18 border-b border-ink flex flex-wrap items-end justify-between gap-16">
         <div>
           <h1 className="m-0 text-28 font-semibold tracking-[-0.025em]">Start new arbitration</h1>
-          <div className="mt-8 font-mono text-14 tracking-[0.1em] text-muted">PARTIES · PROJECT · DISPUTE · DOCUMENTS</div>
+          <div className="mt-8 font-mono text-14 tracking-[0.1em] text-muted">PARTIES · PROJECT · DISPUTE{RECOMMEND_ONLY ? '' : ' · DOCUMENTS'}</div>
         </div>
         <div className="flex gap-14 font-mono text-14 tracking-[0.04em]">
           <Link to="/parties" className="border-b border-ink pb-2 hover:text-red hover:border-red">
@@ -442,6 +443,7 @@ export function NewCase() {
           </div>
         </FormSection>
 
+        {!RECOMMEND_ONLY && (
         <FormSection title="Documents (optional)">
           <p className="mt-0 mb-14 text-15 text-ink-2">
             Attach anything already on hand - these upload once the case is filed. You can always add more from the
@@ -489,6 +491,7 @@ export function NewCase() {
             </ul>
           )}
         </FormSection>
+        )}
 
         {error && <p role="alert" className="text-15 text-red">{error}</p>}
 

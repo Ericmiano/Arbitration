@@ -67,8 +67,11 @@ Route::middleware(['auth.session', 'throttle:api'])->group(function () {
     // Case updates - the arbitrator's progress notes, replacing automatic
     // date-based overdue flagging. Read is any case-linked user; write is
     // the owning arbitrator or staff (checked inside the controller).
-    Route::get('/cases/{caseId}/updates', [CaseUpdateController::class, 'index']);
-    Route::post('/cases/{caseId}/updates', [CaseUpdateController::class, 'store']);
+    // full_mode = switched off (404) while config app.recommend_only is on.
+    Route::middleware('full_mode')->group(function () {
+        Route::get('/cases/{caseId}/updates', [CaseUpdateController::class, 'index']);
+        Route::post('/cases/{caseId}/updates', [CaseUpdateController::class, 'store']);
+    });
 
     // Procedural timeline (case_events) - access mirrors document/case access.
     Route::get('/cases/{caseId}/timeline', [CaseController::class, 'timeline']);
@@ -84,27 +87,29 @@ Route::middleware(['auth.session', 'throttle:api'])->group(function () {
     Route::post('/tribunals/{tribunalId}/members/{memberId}/accept', [TribunalController::class, 'acceptMember']);
     Route::post('/tribunals/{tribunalId}/members/{memberId}/decline', [TribunalController::class, 'declineMember']);
     Route::post('/tribunals/{tribunalId}/members/{memberId}/withdraw', [TribunalController::class, 'withdrawMember'])->middleware('role:admin,registrar,staff');
-    Route::post('/cases/{caseId}/conclude', [CaseConclusionController::class, 'conclude']);
-    // Admin/registrar only, not staff - this directly changes an
-    // arbitrator's permanent score, the same tier as onboarding and
-    // conflict declarations (RBAC audit follow-up).
-    Route::patch('/cases/{caseId}/award-challenge', [CaseConclusionController::class, 'recordAwardChallengeResolution'])->middleware('role:admin,registrar');
+    Route::middleware('full_mode')->group(function () {
+        Route::post('/cases/{caseId}/conclude', [CaseConclusionController::class, 'conclude']);
+        // Admin/registrar only, not staff - this directly changes an
+        // arbitrator's permanent score, the same tier as onboarding and
+        // conflict declarations (RBAC audit follow-up).
+        Route::patch('/cases/{caseId}/award-challenge', [CaseConclusionController::class, 'recordAwardChallengeResolution'])->middleware('role:admin,registrar');
 
-    // Filings - a formal procedural submission grouping a main document
-    // with its exhibits. Plain /documents uploads keep working unchanged
-    // for anything that isn't a formal filing.
-    Route::get('/cases/{caseId}/filings', [FilingController::class, 'index']);
-    Route::post('/cases/{caseId}/filings', [FilingController::class, 'store']);
-    Route::post('/filings/{filingId}/documents', [FilingController::class, 'attachDocument']);
-    Route::patch('/filings/{filingId}', [FilingController::class, 'decide'])->middleware('role:admin,registrar,staff');
+        // Filings - a formal procedural submission grouping a main document
+        // with its exhibits. Plain /documents uploads keep working unchanged
+        // for anything that isn't a formal filing.
+        Route::get('/cases/{caseId}/filings', [FilingController::class, 'index']);
+        Route::post('/cases/{caseId}/filings', [FilingController::class, 'store']);
+        Route::post('/filings/{filingId}/documents', [FilingController::class, 'attachDocument']);
+        Route::patch('/filings/{filingId}', [FilingController::class, 'decide'])->middleware('role:admin,registrar,staff');
 
-    // Deadlines - generalized version of assignment_extensions, for any
-    // procedural due date (filing due, evidence due, award due, ...).
-    Route::get('/cases/{caseId}/deadlines', [DeadlineController::class, 'index']);
-    Route::post('/cases/{caseId}/deadlines', [DeadlineController::class, 'store'])->middleware('role:admin,registrar,staff');
-    Route::patch('/deadlines/{deadlineId}', [DeadlineController::class, 'update']);
-    Route::post('/deadlines/{deadlineId}/extensions', [DeadlineController::class, 'requestExtension']);
-    Route::patch('/deadlines/{deadlineId}/extensions/{extensionId}', [DeadlineController::class, 'decideExtension'])->middleware('role:admin,registrar,staff');
+        // Deadlines - generalized version of assignment_extensions, for any
+        // procedural due date (filing due, evidence due, award due, ...).
+        Route::get('/cases/{caseId}/deadlines', [DeadlineController::class, 'index']);
+        Route::post('/cases/{caseId}/deadlines', [DeadlineController::class, 'store'])->middleware('role:admin,registrar,staff');
+        Route::patch('/deadlines/{deadlineId}', [DeadlineController::class, 'update']);
+        Route::post('/deadlines/{deadlineId}/extensions', [DeadlineController::class, 'requestExtension']);
+        Route::patch('/deadlines/{deadlineId}/extensions/{extensionId}', [DeadlineController::class, 'decideExtension'])->middleware('role:admin,registrar,staff');
+    });
 
     // Arbitrators - /eligible must be registered before /{arbitratorId},
     // otherwise that literal path would be captured as an id param.
@@ -123,26 +128,28 @@ Route::middleware(['auth.session', 'throttle:api'])->group(function () {
 
     // Assignment due-date extensions - the arbitrator-appointment
     // endpoints that used to live here moved to /cases/{caseId}/tribunal.
-    Route::post('/assignments/{assignmentId}/extensions', [AssignmentController::class, 'requestExtension']);
-    Route::get('/assignments/{assignmentId}/extensions', [AssignmentController::class, 'listExtensions']);
-    Route::patch('/assignments/{assignmentId}/extensions/{extensionId}', [AssignmentController::class, 'decideExtension'])->middleware('role:admin,registrar,staff');
+    Route::middleware('full_mode')->group(function () {
+        Route::post('/assignments/{assignmentId}/extensions', [AssignmentController::class, 'requestExtension']);
+        Route::get('/assignments/{assignmentId}/extensions', [AssignmentController::class, 'listExtensions']);
+        Route::patch('/assignments/{assignmentId}/extensions/{extensionId}', [AssignmentController::class, 'decideExtension'])->middleware('role:admin,registrar,staff');
 
-    // Documents
-    Route::post('/documents', [DocumentController::class, 'store'])->middleware('throttle:uploads');
-    Route::get('/documents', [DocumentController::class, 'index']);
-    Route::get('/documents/{publicId}', [DocumentController::class, 'show']);
-    Route::post('/documents/{publicId}/versions', [DocumentController::class, 'storeVersion'])->middleware('throttle:uploads');
-    Route::get('/documents/{publicId}/versions', [DocumentController::class, 'listVersions']);
-    Route::get('/documents/{publicId}/versions/{versionNumber}', [DocumentController::class, 'downloadVersion']);
-    // Admin/registrar only, not staff - a visibility mistake can expose a
-    // confidential document to a party who shouldn't see it; same tier as
-    // conflict declarations (RBAC audit follow-up).
-    Route::patch('/documents/{publicId}/visibility', [DocumentController::class, 'updateVisibility'])->middleware('role:admin,registrar');
+        // Documents
+        Route::post('/documents', [DocumentController::class, 'store'])->middleware('throttle:uploads');
+        Route::get('/documents', [DocumentController::class, 'index']);
+        Route::get('/documents/{publicId}', [DocumentController::class, 'show']);
+        Route::post('/documents/{publicId}/versions', [DocumentController::class, 'storeVersion'])->middleware('throttle:uploads');
+        Route::get('/documents/{publicId}/versions', [DocumentController::class, 'listVersions']);
+        Route::get('/documents/{publicId}/versions/{versionNumber}', [DocumentController::class, 'downloadVersion']);
+        // Admin/registrar only, not staff - a visibility mistake can expose a
+        // confidential document to a party who shouldn't see it; same tier as
+        // conflict declarations (RBAC audit follow-up).
+        Route::patch('/documents/{publicId}/visibility', [DocumentController::class, 'updateVisibility'])->middleware('role:admin,registrar');
 
-    // Hearings
-    Route::get('/hearings', [HearingController::class, 'index']);
-    Route::post('/hearings', [HearingController::class, 'store'])->middleware('role:admin,registrar,staff');
-    Route::patch('/hearings/{hearingId}', [HearingController::class, 'update'])->middleware('role:admin,registrar,staff');
+        // Hearings
+        Route::get('/hearings', [HearingController::class, 'index']);
+        Route::post('/hearings', [HearingController::class, 'store'])->middleware('role:admin,registrar,staff');
+        Route::patch('/hearings/{hearingId}', [HearingController::class, 'update'])->middleware('role:admin,registrar,staff');
+    });
 
     // Parties
     Route::middleware('role:admin,registrar,staff')->group(function () {

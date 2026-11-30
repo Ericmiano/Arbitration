@@ -104,6 +104,10 @@ class AuthController extends Controller
             return response()->json(['error' => 'Account is not active'], 403);
         }
 
+        if (config('app.recommend_only') && ! $user->isStaff()) {
+            return response()->json(['error' => 'Sign-in is limited to AAK staff for now.'], 403);
+        }
+
         if ($user->mfa_enabled) {
             // The failed-attempt counter is NOT reset here: re-entering a
             // known password must not wipe out failed MFA guesses, or the

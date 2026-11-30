@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { listArbitrators } from '../api/arbitrators';
 import { listCases } from '../api/cases';
 import { listAllDocuments } from '../api/documents';
+import { RECOMMEND_ONLY } from '../lib/scope';
 import { listParties } from '../api/parties';
 import { useAuth } from '../context/AuthContext';
 
@@ -63,16 +64,21 @@ export function GlobalSearch() {
             to: `/cases/${c.id}`,
           })),
         })),
-        listAllDocuments(q).then((docs) => ({
-          type: 'Documents',
-          items: docs.slice(0, MAX_PER_GROUP).map((d) => ({
-            key: `doc-${d.publicId}`,
-            label: d.fileName,
-            sublabel: d.caseNumber,
-            to: d.caseId ? `/cases/${d.caseId}` : '/documents',
-          })),
-        })),
       ];
+
+      if (!RECOMMEND_ONLY) {
+        requests.push(
+          listAllDocuments(q).then((docs) => ({
+            type: 'Documents',
+            items: docs.slice(0, MAX_PER_GROUP).map((d) => ({
+              key: `doc-${d.publicId}`,
+              label: d.fileName,
+              sublabel: d.caseNumber,
+              to: d.caseId ? `/cases/${d.caseId}` : '/documents',
+            })),
+          })),
+        );
+      }
 
       if (isStaff) {
         requests.push(

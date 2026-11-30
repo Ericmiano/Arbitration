@@ -3,6 +3,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { listArbitrators } from '../api/arbitrators';
 import { listCases } from '../api/cases';
 import { useAuth } from '../context/AuthContext';
+import { RECOMMEND_ONLY } from '../lib/scope';
 import aakMark from '../assets/aak-logo-mark.webp';
 
 interface NavItem {
@@ -105,8 +106,12 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         { to: '/dashboard', label: 'Docket' },
         { to: '/cases', label: 'Cases', count: caseCount, matchPrefix: '/cases' },
         { to: '/arbitrators', label: 'Arbitrators', count: arbitratorCount },
-        { to: '/documents', label: 'Documents' },
-        { to: '/hearings', label: 'Hearings' },
+        ...(RECOMMEND_ONLY
+          ? []
+          : [
+              { to: '/documents', label: 'Documents' },
+              { to: '/hearings', label: 'Hearings' },
+            ]),
         { to: '/reports', label: 'Reports' },
       ]
     : [

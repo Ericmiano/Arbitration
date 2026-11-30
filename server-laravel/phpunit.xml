@@ -30,6 +30,8 @@
              tests hit a real database, never a mock or a different engine
              than production. Point this at a dedicated *_test database,
              never the dev one - RefreshDatabase wipes it on every run. -->
+        <!-- Full mode, so the existing suite keeps covering the dormant features; RecommendOnlyModeTest switches it on. -->
+        <env name="RECOMMEND_ONLY" value="false"/>
         <env name="DB_CONNECTION" value="mysql"/>
         <env name="DB_HOST" value="127.0.0.1"/>
         <env name="DB_PORT" value="3306"/>

@@ -16,6 +16,7 @@ import { activeAssignment as getActiveAssignment, activeTribunal, activeTribunal
 import { Arbitrator, Case, CaseEvent, Deadline, DocumentSummary, Filing, Hearing, TribunalMemberRole } from '../types';
 import { usePageTitle } from '../lib/usePageTitle';
 import { formatDate, formatDateTime } from '../lib/formatDate';
+import { RECOMMEND_ONLY } from '../lib/scope';
 import { Titleblock, ArbitratorBlock, CaseFilePreview, BundleView } from '../components/case/CaseOverviewBlocks';
 import { FilingsTab } from '../components/case/FilingsTab';
 import { DeadlinesTab } from '../components/case/DeadlinesTab';
@@ -34,8 +35,10 @@ function remainingSeats(tribunalType: 'sole' | 'panel', members: { role: Tribuna
   return remaining;
 }
 
-const TABS = ['Overview', 'Parties', 'Arbitrator', 'Documents', 'Filings & Deadlines', 'Bundle', 'Hearings', 'Activity'] as const;
-type Tab = (typeof TABS)[number];
+const ALL_TABS = ['Overview', 'Parties', 'Arbitrator', 'Documents', 'Filings & Deadlines', 'Bundle', 'Hearings', 'Activity'] as const;
+type Tab = (typeof ALL_TABS)[number];
+const RECOMMEND_TABS: readonly Tab[] = ['Overview', 'Parties', 'Arbitrator', 'Activity'];
+const TABS = RECOMMEND_ONLY ? RECOMMEND_TABS : ALL_TABS;
 const tabSlug = (t: Tab) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
 export function CaseDetail() {
@@ -74,15 +77,16 @@ export function CaseDetail() {
     getCase(caseId).then((c) => {
       setCaseRecord(c);
       const activeAssignment = getActiveAssignment(c);
-      if (activeAssignment) {
+      if (activeAssignment && !RECOMMEND_ONLY) {
         listExtensions(activeAssignment.id).then(setExtensions);
       } else {
         setExtensions([]);
       }
     });
+    getCaseTimeline(caseId).then(setTimeline);
+    if (RECOMMEND_ONLY) return; // the endpoints below are switched off on the server
     listDocuments(caseId).then(setDocuments);
     listHearings(caseId).then(setHearings);
-    getCaseTimeline(caseId).then(setTimeline);
     listFilings(caseId).then(setFilings);
     listDeadlines(caseId).then(setDeadlines);
   }
@@ -315,21 +319,25 @@ export function CaseDetail() {
           </div>
         </div>
         <div className="flex flex-wrap gap-8">
-          <button
-            type="button"
-            onClick={() => setTab('Documents')}
-            className="min-h-[31px] px-12 py-6 bg-transparent border border-ink text-15 cursor-pointer whitespace-nowrap hover:bg-band"
-          >
-            Upload document
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('Hearings')}
-            className="min-h-[31px] px-12 py-6 bg-transparent border border-ink text-15 cursor-pointer whitespace-nowrap hover:bg-band"
-          >
-            Schedule hearing
-          </button>
-          {!isTerminalGroup(group) && (
+          {!RECOMMEND_ONLY && (
+            <>
+              <button
+                type="button"
+                onClick={() => setTab('Documents')}
+                className="min-h-[31px] px-12 py-6 bg-transparent border border-ink text-15 cursor-pointer whitespace-nowrap hover:bg-band"
+              >
+                Upload document
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab('Hearings')}
+                className="min-h-[31px] px-12 py-6 bg-transparent border border-ink text-15 cursor-pointer whitespace-nowrap hover:bg-band"
+              >
+                Schedule hearing
+              </button>
+            </>
+          )}
+          {!isTerminalGroup(group) && !(RECOMMEND_ONLY && assignment) && (
             <button
               type="button"
               onClick={() => setTab('Arbitrator')}
@@ -370,7 +378,7 @@ export function CaseDetail() {
           <div className="flex-[3_1_420px] min-w-0">
             <Titleblock caseRecord={caseRecord} />
             <ArbitratorBlock caseRecord={caseRecord} onOpenArbitratorTab={() => setTab('Arbitrator')} />
-            <CaseFilePreview documents={documents} onViewAll={() => setTab('Documents')} />
+            {!RECOMMEND_ONLY && <CaseFilePreview documents={documents} onViewAll={() => setTab('Documents')} />}
           </div>
           <aside className="flex-[1_1_258px] min-w-0 border-l border-rule bg-sheet-alt">
             <div className="px-18 py-13 border-b border-rule font-mono text-13 tracking-[0.12em] text-muted">
@@ -581,7 +589,7 @@ export function CaseDetail() {
                 </div>
               )}
 
-              {tribunal.status === 'constituted' && (isStaff || isOwningArbitrator) && (
+              {!RECOMMEND_ONLY && tribunal.status === 'constituted' && (isStaff || isOwningArbitrator) && (
                 <form onSubmit={handleConclude} className="mt-20 pt-16 border-t border-rule max-w-[420px]">
                   <div className="font-mono text-13 tracking-[0.12em] text-muted">RECORD OUTCOME</div>
                   <select name="outcome" required defaultValue="award_issued" className="mt-8 w-full border-0 border-b border-rule bg-transparent py-4 text-15 outline-none">
@@ -663,7 +671,7 @@ export function CaseDetail() {
             <p className="mt-20 text-15 text-muted">No arbitrator assigned yet.</p>
           )}
 
-          {canActOnAssignment && (
+          {!RECOMMEND_ONLY && canActOnAssignment && (
             <>
               <form onSubmit={handleRequestExtension} className="mt-20 pt-16 border-t border-rule max-w-[420px]">
                 <div className="font-mono text-13 tracking-[0.12em] text-muted">REQUEST EXTENSION</div>

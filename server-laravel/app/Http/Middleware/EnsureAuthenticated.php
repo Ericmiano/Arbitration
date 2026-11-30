@@ -25,6 +25,12 @@ class EnsureAuthenticated
             return $this->reject($request, 'This account is no longer active');
         }
 
+        // Recommend-only mode: sessions opened by arbitrators/parties before
+        // the switch end here, not just at their next login.
+        if (config('app.recommend_only') && ! $user->isStaff()) {
+            return $this->reject($request, 'Sign-in is limited to AAK staff for now.');
+        }
+
         // Every other session this user has - on another device, or one an
         // attacker stole - must stop working the moment the password
         // changes, not just the one that changed it. There's no per-user
