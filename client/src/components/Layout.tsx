@@ -62,7 +62,7 @@ function LayoutInner() {
         <div id="main-content" className="px-16 pt-16 pb-34 md:px-26 md:pt-22 md:pb-60">
           {/* Keyed by path so moving to another screen clears a previous screen's error. */}
           <ErrorBoundary key={pathname} inline>
-            <Suspense fallback={<p>Loading...</p>}>
+            <Suspense fallback={<p role="status" className="m-0 px-24 py-20 text-16 text-muted">Loading…</p>}>
               <Outlet />
             </Suspense>
           </ErrorBoundary>

@@ -18,7 +18,14 @@ function AccessDenied() {
 export function ProtectedRoute({ allowedRoles }: { allowedRoles?: Role[] }) {
   const { user, loading } = useAuth();
 
-  if (loading) return <p>Loading...</p>;
+  // Shown while the app asks the server whether someone is signed in.
+  if (loading) {
+    return (
+      <div role="status" className="min-h-screen grid place-items-center text-16 text-muted">
+        Loading…
+      </div>
+    );
+  }
   if (!user) return <Navigate to="/login" replace />;
   if (allowedRoles && !allowedRoles.includes(user.role)) {
     return <AccessDenied />;

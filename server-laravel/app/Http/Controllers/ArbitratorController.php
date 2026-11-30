@@ -107,7 +107,7 @@ class ArbitratorController extends Controller
      *   - q: free-text match against name, current position, bio, and
      *     experience notes (FULLTEXT, natural language mode), plus an exact
      *     membership-number match
-     *   - status: active|inactive|suspended
+     *   - status: active (default)|inactive|suspended
      *   - specialization: matches arbitrator_specializations.specialization
      *   - caseCategory: only arbitrators who have at least one assignment
      *     on a case of this category (i.e. "filter by what case they've
@@ -131,9 +131,9 @@ class ArbitratorController extends Controller
             });
         }
 
-        if ($status = $request->query('status')) {
-            $query->where('status', $status);
-        }
+        // Active panel only unless a status is asked for - inactive arbitrators
+        // are off the panel and not shown in the list (Nov 2026).
+        $query->where('status', $request->query('status', 'active'));
 
         if ($specialization = $request->query('specialization')) {
             $query->whereHas('specializations', fn ($q) => $q->where('specialization', $specialization));
