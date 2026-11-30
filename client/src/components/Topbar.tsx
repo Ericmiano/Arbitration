@@ -10,14 +10,11 @@ export function Topbar({ crumb, navOpen, onOpenNav }: { crumb: string; navOpen: 
   const isStaff = user?.role === 'admin' || user?.role === 'registrar' || user?.role === 'staff';
   const [unreadCount, setUnreadCount] = useState(0);
 
-  const mfaSetupPending = !!user?.mfaSetupRequired;
-
   useEffect(() => {
-    if (mfaSetupPending) return; // refused by the server until two-step sign-in is set up
     listNotifications().then((notifications) => {
       setUnreadCount(notifications.filter((n) => !n.read_at).length);
     });
-  }, [mfaSetupPending]);
+  }, []);
 
   return (
     <div className="bg-sheet border-b border-ink px-16 md:px-26 min-h-[54px] flex items-center flex-wrap gap-x-16 gap-y-10 sticky top-0 z-[5]">

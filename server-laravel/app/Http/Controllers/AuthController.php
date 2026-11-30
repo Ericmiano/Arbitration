@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\LoginCodeMail;
 use App\Mail\PasswordResetMail;
 use App\Models\PasswordResetToken;
 use App\Models\User;
@@ -29,7 +30,8 @@ class AuthController extends Controller
 
     private const MAX_DELAY_SECONDS = 900;
 
-    private const MFA_CHALLENGE_TTL_SECONDS = 300;
+    // 10 minutes: long enough for an emailed code to arrive and be typed in.
+    private const MFA_CHALLENGE_TTL_SECONDS = 600;
 
     /** Counts a failed password/MFA attempt and sets the wait before the next one; returns the new count. */
     private function recordFailedAttempt(User $user): int
@@ -108,7 +110,10 @@ class AuthController extends Controller
             return response()->json(['error' => 'Sign-in is limited to AAK staff for now.'], 403);
         }
 
-        if ($user->mfa_enabled) {
+        // Staff without an authenticator app get an emailed one-time code instead.
+        $emailCode = ! $user->mfa_enabled && config('app.staff_login_code') && $user->isStaff();
+
+        if ($user->mfa_enabled || $emailCode) {
             // The failed-attempt counter is NOT reset here: re-entering a
             // known password must not wipe out failed MFA guesses, or the
             // lockout never triggers for MFA (pentest, Nov 2026). verifyMfa()
@@ -121,9 +126,24 @@ class AuthController extends Controller
             $request->session()->regenerate();
             $request->session()->put('mfa_pending_user_id', $user->id);
             $request->session()->put('mfa_pending_at', now()->timestamp);
-            AuditService::log($user->id, 'login_password_verified_mfa_pending', 'user', $user->id, null, $request->ip());
 
-            return response()->json(['mfaRequired' => true]);
+            if ($emailCode) {
+                // Only the hash is kept, and only in the server-side session.
+                $code = (string) random_int(100000, 999999);
+                $request->session()->put('mfa_email_code_hash', hash('sha256', $code));
+                try {
+                    Mail::to($user->email)->send(new LoginCodeMail($code));
+                } catch (\Throwable $e) {
+                    report($e);
+                    $request->session()->forget(['mfa_pending_user_id', 'mfa_pending_at', 'mfa_email_code_hash']);
+
+                    return response()->json(['error' => 'Could not send your sign-in code. Try again in a moment.'], 503);
+                }
+            }
+
+            AuditService::log($user->id, 'login_password_verified_mfa_pending', 'user', $user->id, ['method' => $emailCode ? 'email' : 'app'], $request->ip());
+
+            return response()->json(['mfaRequired' => true, 'mfaMethod' => $emailCode ? 'email' : 'app']);
         }
 
         $user->update(['failed_login_count' => 0, 'locked_until' => null, 'last_login_at' => now()]);
@@ -162,17 +182,19 @@ class AuthController extends Controller
 
         $invalidSession = fn () => response()->json(['error' => 'This sign-in attempt has expired - please sign in again'], 401);
 
+        $pendingKeys = ['mfa_pending_user_id', 'mfa_pending_at', 'mfa_email_code_hash'];
         $userId = $request->session()->get('mfa_pending_user_id');
         $pendingAt = $request->session()->get('mfa_pending_at');
+        $emailCodeHash = $request->session()->get('mfa_email_code_hash');
         if (! $userId || ! $pendingAt || (now()->timestamp - (int) $pendingAt) > self::MFA_CHALLENGE_TTL_SECONDS) {
-            $request->session()->forget(['mfa_pending_user_id', 'mfa_pending_at']);
+            $request->session()->forget($pendingKeys);
 
             return $invalidSession();
         }
 
         $user = User::find($userId);
-        if (! $user || ! $user->mfa_enabled || $user->status !== 'active') {
-            $request->session()->forget(['mfa_pending_user_id', 'mfa_pending_at']);
+        if (! $user || (! $user->mfa_enabled && ! $emailCodeHash) || $user->status !== 'active') {
+            $request->session()->forget($pendingKeys);
 
             return $invalidSession();
         }
@@ -182,7 +204,9 @@ class AuthController extends Controller
         }
 
         $code = trim($data['code']);
-        $verified = MfaService::verifyCode($user->mfa_secret, $code) || MfaService::redeemRecoveryCode($user, $code);
+        $verified = $emailCodeHash
+            ? hash_equals($emailCodeHash, hash('sha256', $code))
+            : MfaService::verifyCode($user->mfa_secret, $code) || MfaService::redeemRecoveryCode($user, $code);
 
         if (! $verified) {
             $failedCount = $this->recordFailedAttempt($user);
@@ -191,7 +215,7 @@ class AuthController extends Controller
             return response()->json(['error' => 'Invalid code'], 401);
         }
 
-        $request->session()->forget(['mfa_pending_user_id', 'mfa_pending_at']);
+        $request->session()->forget($pendingKeys); // the code works once
         $user->update(['failed_login_count' => 0, 'locked_until' => null, 'last_login_at' => now()]);
 
         Auth::login($user);
@@ -361,7 +385,6 @@ class AuthController extends Controller
             'role' => $user->role,
             'fullName' => UserProfileService::resolveDisplayName($user->id, $user->role, $user->email),
             'email' => $user->email,
-            'mfaSetupRequired' => $user->needsMfaSetup(),
         ];
     }
 

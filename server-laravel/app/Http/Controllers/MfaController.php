@@ -12,10 +12,9 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Self-service MFA enrollment from Settings. Required for staff accounts
- * (config app.staff_mfa_required, enforced in EnsureAuthenticated), optional
- * for everyone else. See AuthController for the login-time challenge this
- * enables. AAK Arbitration System Audit, A-16.
+ * Self-service MFA enrollment - each account opts in from Settings, nothing
+ * forces it on yet (see AuthController for the login-time challenge this
+ * enables). AAK Arbitration System Audit, A-16.
  */
 class MfaController extends Controller
 {
@@ -89,9 +88,6 @@ class MfaController extends Controller
         }
         if (! Hash::check($data['currentPassword'], $user->password_hash)) {
             return response()->json(['error' => 'Current password is incorrect'], 401);
-        }
-        if (config('app.staff_mfa_required') && $user->isStaff()) {
-            return response()->json(['error' => 'Two-step sign-in is required for AAK staff accounts.'], 400);
         }
 
         $user->update(['mfa_enabled' => false, 'mfa_secret' => null, 'mfa_recovery_codes' => null]);

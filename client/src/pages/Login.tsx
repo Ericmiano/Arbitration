@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import type { MfaMethod } from '../api/auth';
 import aakMark from '../assets/aak-logo-mark.webp';
 import { usePageTitle } from '../lib/usePageTitle';
 
@@ -16,7 +17,7 @@ export function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [mfaCode, setMfaCode] = useState('');
-  const [awaitingMfa, setAwaitingMfa] = useState(false);
+  const [awaitingMfa, setAwaitingMfa] = useState<MfaMethod | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -29,8 +30,8 @@ export function Login() {
     setError(null);
     setSubmitting(true);
     try {
-      const { mfaRequired } = await login(email, password);
-      if (mfaRequired) setAwaitingMfa(true);
+      const { mfaMethod } = await login(email, password);
+      setAwaitingMfa(mfaMethod);
     } catch (err) {
       setError(serverMessage(err) ?? 'Invalid email or password');
     } finally {
@@ -56,10 +57,22 @@ export function Login() {
     return (
       <div className="min-h-screen bg-app-bg flex items-center justify-center px-16">
         <div className="w-full max-w-[360px] bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] px-30 py-34">
-          <h1 className="m-0 text-20 font-semibold tracking-[-0.02em]">Enter your authenticator code</h1>
-          <p className="mt-8 mb-0 text-15 text-ink-2 leading-[1.5]">
-            Open your authenticator app and enter the current 6-digit code, or one of your recovery codes.
-          </p>
+          {awaitingMfa === 'email' ? (
+            <>
+              <h1 className="m-0 text-20 font-semibold tracking-[-0.02em]">Check your email</h1>
+              <p className="mt-8 mb-0 text-15 text-ink-2 leading-[1.5]">
+                We sent a 6-digit sign-in code to <strong>{email}</strong>. It expires in 10 minutes. Not there? Check
+                spam, or go back and sign in again for a new code.
+              </p>
+            </>
+          ) : (
+            <>
+              <h1 className="m-0 text-20 font-semibold tracking-[-0.02em]">Enter your authenticator code</h1>
+              <p className="mt-8 mb-0 text-15 text-ink-2 leading-[1.5]">
+                Open your authenticator app and enter the current 6-digit code, or one of your recovery codes.
+              </p>
+            </>
+          )}
 
           <form onSubmit={handleVerifyMfa} className="mt-20 flex flex-col gap-16">
             <label className="flex flex-col gap-6">
@@ -93,7 +106,7 @@ export function Login() {
             <button
               type="button"
               onClick={() => {
-                setAwaitingMfa(false);
+                setAwaitingMfa(null);
                 setMfaCode('');
                 setError(null);
               }}

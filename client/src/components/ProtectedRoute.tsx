@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { usePageTitle } from '../lib/usePageTitle';
 import { Role } from '../types';
@@ -17,7 +17,6 @@ function AccessDenied() {
 
 export function ProtectedRoute({ allowedRoles }: { allowedRoles?: Role[] }) {
   const { user, loading } = useAuth();
-  const location = useLocation();
 
   // Shown while the app asks the server whether someone is signed in.
   if (loading) {
@@ -28,8 +27,6 @@ export function ProtectedRoute({ allowedRoles }: { allowedRoles?: Role[] }) {
     );
   }
   if (!user) return <Navigate to="/login" replace />;
-  // The server refuses everything else until two-step sign-in is set up.
-  if (user.mfaSetupRequired && location.pathname !== '/settings') return <Navigate to="/settings" replace />;
   if (allowedRoles && !allowedRoles.includes(user.role)) {
     return <AccessDenied />;
   }

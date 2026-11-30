@@ -95,13 +95,11 @@ export function Sidebar({ open, onClose }: SidebarProps) {
 
   const isStaff = user?.role === 'admin' || user?.role === 'registrar' || user?.role === 'staff';
 
-  const mfaSetupPending = !!user?.mfaSetupRequired;
-
   useEffect(() => {
-    if (!isStaff || mfaSetupPending) return; // refused by the server until two-step sign-in is set up
+    if (!isStaff) return;
     listCases({ perPage: 1 }).then((page) => setCaseCount(String(page.total)));
     listArbitrators().then((arbitrators) => setArbitratorCount(String(arbitrators.length)));
-  }, [isStaff, mfaSetupPending]);
+  }, [isStaff]);
 
   const primary: NavItem[] = isStaff
     ? [

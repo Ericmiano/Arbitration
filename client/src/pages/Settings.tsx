@@ -5,7 +5,7 @@ import { usePageTitle } from '../lib/usePageTitle';
 
 export function Settings() {
   usePageTitle('Settings');
-  const { user, refreshUser } = useAuth();
+  const { user } = useAuth();
   const isStaff = user?.role === 'admin' || user?.role === 'registrar' || user?.role === 'staff';
   const [nameError, setNameError] = useState<string | null>(null);
   const [nameSaved, setNameSaved] = useState(false);
@@ -42,7 +42,6 @@ export function Settings() {
       setMfaSetupData(null);
       setMfaCode('');
       setMfaEnabled(true);
-      await refreshUser(); // lifts the "set up two-step sign-in first" lock
     } catch (err) {
       const message = (err as { response?: { data?: { error?: unknown } } }).response?.data?.error;
       setMfaError(typeof message === 'string' ? message : 'Invalid code');
@@ -57,9 +56,8 @@ export function Settings() {
       await mfaDisable(disablePassword);
       setMfaEnabled(false);
       setDisablePassword('');
-    } catch (err) {
-      const message = (err as { response?: { data?: { error?: unknown } } }).response?.data?.error;
-      setMfaError(typeof message === 'string' ? message : 'Current password is incorrect');
+    } catch {
+      setMfaError('Current password is incorrect');
     } finally {
       setDisabling(false);
     }
@@ -99,13 +97,6 @@ export function Settings() {
         <h1 className="m-0 text-28 font-semibold tracking-[-0.025em]">Settings</h1>
         <div className="mt-8 font-mono text-14 tracking-[0.1em] text-muted">{user?.email.toUpperCase()}</div>
       </div>
-
-      {user?.mfaSetupRequired && (
-        <div role="alert" className="px-24 py-14 bg-amber-bg border-b border-rule text-16 text-ink">
-          AAK requires two-step sign-in for staff accounts. Set it up under <strong>Two-factor authentication</strong>{' '}
-          below to continue - you'll need an authenticator app on your phone.
-        </div>
-      )}
 
       <div className="px-24 py-20 border-b border-rule max-w-[420px]">
         <div className="font-mono text-13 tracking-[0.12em] text-muted">DISPLAY NAME</div>

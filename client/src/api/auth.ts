@@ -4,19 +4,22 @@ import { SessionUser } from '../types';
 // The login response's `id` is the user's public_id (UUID), not the numeric
 // session id `/auth/me` returns - so callers should re-fetch the current user
 // afterwards rather than trust this return value as a SessionUser.
-// An MFA-enabled account doesn't sign in here at all - {mfaRequired: true}
+// A staff or MFA-enabled account doesn't sign in here at all - {mfaRequired: true}
 // means the password was correct but verifyMfa() below still has to
-// succeed before any session exists.
+// succeed before any session exists. mfaMethod says where the code comes
+// from: 'email' (sent just now) or 'app' (authenticator).
+export type MfaMethod = 'email' | 'app';
+
 export async function login(
   email: string,
   password: string,
-): Promise<{ mfaRequired: true } | { mfaRequired?: false; email: string; role: string }> {
+): Promise<{ mfaRequired: true; mfaMethod: MfaMethod } | { mfaRequired?: false; email: string; role: string }> {
   const { data } = await apiClient.post('/auth/login', { email, password });
-  if (data.mfaRequired) return { mfaRequired: true };
+  if (data.mfaRequired) return { mfaRequired: true, mfaMethod: data.mfaMethod === 'email' ? 'email' : 'app' };
   return { email: data.email, role: data.role };
 }
 
-/** Step 2 of login for an MFA-enabled account - a 6-digit authenticator code or one of the account's recovery codes. */
+/** Step 2 of login - the emailed 6-digit code, or an authenticator code / recovery code. */
 export async function verifyMfa(code: string): Promise<{ email: string; role: string }> {
   const { data } = await apiClient.post('/auth/mfa/verify', { code });
   return { email: data.email, role: data.role };

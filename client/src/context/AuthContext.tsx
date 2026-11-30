@@ -5,12 +5,10 @@ import { SessionUser } from '../types';
 interface AuthContextValue {
   user: SessionUser | null;
   loading: boolean;
-  /** Resolves to true if the account has MFA enabled - no session exists yet in that case; call verifyMfa() to finish signing in. */
-  login: (email: string, password: string) => Promise<{ mfaRequired: boolean }>;
+  /** mfaMethod is set when a second step is needed - no session exists yet then; call verifyMfa() to finish signing in. */
+  login: (email: string, password: string) => Promise<{ mfaMethod: authApi.MfaMethod | null }>;
   verifyMfa: (code: string) => Promise<void>;
   logout: () => Promise<void>;
-  /** Re-reads the signed-in user, e.g. after finishing two-step sign-in setup. */
-  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -28,10 +26,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function login(email: string, password: string) {
     const result = await authApi.login(email, password);
-    if (result.mfaRequired) return { mfaRequired: true };
+    if (result.mfaRequired) return { mfaMethod: result.mfaMethod };
     const current = await authApi.fetchCurrentUser();
     setUser(current);
-    return { mfaRequired: false };
+    return { mfaMethod: null };
   }
 
   async function verifyMfa(code: string) {
@@ -45,11 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }
 
-  async function refreshUser() {
-    setUser(await authApi.fetchCurrentUser());
-  }
-
-  return <AuthContext.Provider value={{ user, loading, login, verifyMfa, logout, refreshUser }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loading, login, verifyMfa, logout }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthContextValue {

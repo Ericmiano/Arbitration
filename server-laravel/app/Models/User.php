@@ -50,10 +50,4 @@ class User extends Authenticatable
     {
         return in_array($this->role, ['admin', 'registrar', 'staff'], true);
     }
-
-    /** Staff without two-step sign-in may only reach MFA setup until they enrol. */
-    public function needsMfaSetup(): bool
-    {
-        return config('app.staff_mfa_required') && $this->isStaff() && ! $this->mfa_enabled;
-    }
 }

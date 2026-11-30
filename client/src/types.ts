@@ -5,8 +5,6 @@ export interface SessionUser {
   role: Role;
   fullName: string;
   email: string;
-  /** Staff account that hasn't set up two-step sign-in yet - only Settings is usable until it does. */
-  mfaSetupRequired?: boolean;
 }
 
 export interface Party {
