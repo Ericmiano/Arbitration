@@ -32,6 +32,8 @@
              never the dev one - RefreshDatabase wipes it on every run. -->
         <!-- Full mode, so the existing suite keeps covering the dormant features; RecommendOnlyModeTest switches it on. -->
         <env name="RECOMMEND_ONLY" value="false"/>
+        <!-- Off so tests can act as staff directly; StaffMfaRequiredTest switches it on. -->
+        <env name="STAFF_MFA_REQUIRED" value="false"/>
         <env name="DB_CONNECTION" value="mysql"/>
         <env name="DB_HOST" value="127.0.0.1"/>
         <env name="DB_PORT" value="3306"/>

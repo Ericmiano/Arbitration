@@ -76,6 +76,10 @@ return [
     // only AAK staff can sign in. Mirrors RECOMMEND_ONLY in client/src/lib/scope.ts.
     'recommend_only' => filter_var(env('RECOMMEND_ONLY', true), FILTER_VALIDATE_BOOL),
 
+    // Staff (admin/registrar/staff) must enrol in two-step sign-in (TOTP)
+    // before using anything else; see User::needsMfaSetup().
+    'staff_mfa_required' => filter_var(env('STAFF_MFA_REQUIRED', true), FILTER_VALIDATE_BOOL),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

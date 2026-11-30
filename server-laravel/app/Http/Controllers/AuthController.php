@@ -361,6 +361,7 @@ class AuthController extends Controller
             'role' => $user->role,
             'fullName' => UserProfileService::resolveDisplayName($user->id, $user->role, $user->email),
             'email' => $user->email,
+            'mfaSetupRequired' => $user->needsMfaSetup(),
         ];
     }
 

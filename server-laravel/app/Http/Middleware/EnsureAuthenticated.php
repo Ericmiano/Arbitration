@@ -31,6 +31,12 @@ class EnsureAuthenticated
             return $this->reject($request, 'Sign-in is limited to AAK staff for now.');
         }
 
+        // Session stays open (unlike reject()), but nothing beyond enrolling
+        // in two-step sign-in is reachable until it's set up.
+        if ($user->needsMfaSetup() && ! $request->is('api/auth/me', 'api/auth/logout', 'api/auth/mfa/*')) {
+            return response()->json(['error' => 'Set up two-step sign-in to continue.', 'mfaSetupRequired' => true], 403);
+        }
+
         // Every other session this user has - on another device, or one an
         // attacker stole - must stop working the moment the password
         // changes, not just the one that changed it. There's no per-user
