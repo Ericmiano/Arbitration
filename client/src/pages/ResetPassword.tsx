@@ -38,24 +38,24 @@ export function ResetPassword() {
       <div className="w-full max-w-[360px] bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] px-30 py-34">
         {/* The wordmark doubles as the page's single H1; the sr-only suffix says which screen this is. */}
         <h1 className="font-normal">
-          <span className="block font-mono text-15 font-semibold tracking-[0.16em] text-ink">
+          <span className="block font-mono text-17 font-semibold tracking-[0.16em] text-ink">
             A<span className="text-red">A</span>K
           </span>{' '}
-          <span className="block mt-5 font-mono text-9.5 tracking-[0.14em] text-muted">ARBITRATION REGISTER</span>
+          <span className="block mt-5 font-mono text-13 tracking-[0.14em] text-muted">ARBITRATION REGISTER</span>
           <span className="sr-only"> - Reset password</span>
         </h1>
 
         {!token ? (
           <div className="mt-24">
-            <p className="text-13.5 text-red">This reset link is missing its token.</p>
-            <Link to="/forgot-password" className="mt-16 inline-block border-0 border-b border-ink py-2 text-12.5 hover:text-red hover:border-red">
+            <p className="text-16 text-red">This reset link is missing its token.</p>
+            <Link to="/forgot-password" className="mt-16 inline-block border-0 border-b border-ink py-2 text-15 hover:text-red hover:border-red">
               Request a new link
             </Link>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-24 flex flex-col gap-16">
             <label className="flex flex-col gap-6">
-              <span className="font-mono text-9.5 tracking-[0.11em] text-muted uppercase">New password</span>
+              <span className="font-mono text-13 tracking-[0.11em] text-muted uppercase">New password</span>
               <input
                 id="password"
                 type="password"
@@ -63,11 +63,11 @@ export function ResetPassword() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 minLength={8}
-                className="border-0 border-b border-rule bg-transparent py-6 text-13 outline-none"
+                className="border-0 border-b border-rule bg-transparent py-6 text-15 outline-none"
               />
             </label>
             <label className="flex flex-col gap-6">
-              <span className="font-mono text-9.5 tracking-[0.11em] text-muted uppercase">Confirm password</span>
+              <span className="font-mono text-13 tracking-[0.11em] text-muted uppercase">Confirm password</span>
               <input
                 id="confirmPassword"
                 type="password"
@@ -75,12 +75,12 @@ export function ResetPassword() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
                 minLength={8}
-                className="border-0 border-b border-rule bg-transparent py-6 text-13 outline-none"
+                className="border-0 border-b border-rule bg-transparent py-6 text-15 outline-none"
               />
             </label>
 
             {error && (
-              <p role="alert" className="text-12.5 text-red">
+              <p role="alert" className="text-15 text-red">
                 {error}
               </p>
             )}
@@ -88,7 +88,7 @@ export function ResetPassword() {
             <button
               type="submit"
               disabled={submitting}
-              className="mt-4 min-h-[31px] px-14 py-6 bg-red border-0 text-white text-12.5 font-medium cursor-pointer whitespace-nowrap hover:bg-red-hover disabled:opacity-60"
+              className="mt-4 min-h-[31px] px-14 py-6 bg-red border-0 text-white text-15 font-medium cursor-pointer whitespace-nowrap hover:bg-red-hover disabled:opacity-60"
             >
               {submitting ? 'Saving...' : 'Reset password'}
             </button>

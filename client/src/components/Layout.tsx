@@ -49,10 +49,10 @@ function LayoutInner() {
   }, [navOpen]);
 
   return (
-    <div className="min-h-screen grid grid-cols-1 md:grid-cols-[minmax(0,226px)_minmax(0,1fr)]">
+    <div className="min-h-screen grid grid-cols-1 md:grid-cols-[minmax(0,248px)_minmax(0,1fr)]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-8 focus:left-8 focus:z-50 focus:bg-sheet focus:border focus:border-ink focus:px-14 focus:py-8 focus:text-13"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-8 focus:left-8 focus:z-50 focus:bg-sheet focus:border focus:border-ink focus:px-14 focus:py-8 focus:text-15"
       >
         Skip to main content
       </a>

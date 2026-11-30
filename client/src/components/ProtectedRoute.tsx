@@ -7,8 +7,8 @@ function AccessDenied() {
   usePageTitle('No access');
   return (
     <div className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] px-24 pt-22 pb-18">
-      <h1 className="m-0 text-26 font-semibold tracking-[-0.025em]">You don't have access to this page</h1>
-      <p className="mt-8 mb-0 text-13 text-ink-2">
+      <h1 className="m-0 text-28 font-semibold tracking-[-0.025em]">You don't have access to this page</h1>
+      <p className="mt-8 mb-0 text-15 text-ink-2">
         Your account's role can't open this screen. Use the menu to get back to your cases.
       </p>
     </div>

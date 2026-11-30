@@ -58,27 +58,27 @@ export function Parties() {
     <div className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden">
       <div className="px-24 pt-22 pb-18 border-b border-ink flex flex-wrap gap-x-26 gap-y-18 items-end">
         <div className="flex-1 min-w-[240px]">
-          <h1 className="m-0 text-27 font-semibold tracking-[-0.025em]">Parties</h1>
-          <div className="mt-8 font-mono text-10.5 tracking-[0.1em] text-muted">
+          <h1 className="m-0 text-28 font-semibold tracking-[-0.025em]">Parties</h1>
+          <div className="mt-8 font-mono text-14 tracking-[0.1em] text-muted">
             {status === 'loading' ? 'LOADING...' : `${parties.length} ON RECORD`}
           </div>
         </div>
         <button
           type="button"
           onClick={() => setShowForm((v) => !v)}
-          className="min-h-[31px] px-14 py-6 bg-red border-0 text-white text-12.5 font-medium cursor-pointer whitespace-nowrap hover:bg-red-hover"
+          className="min-h-[31px] px-14 py-6 bg-red border-0 text-white text-15 font-medium cursor-pointer whitespace-nowrap hover:bg-red-hover"
         >
           {showForm ? 'Cancel' : 'New party'}
         </button>
       </div>
 
       {invited && (
-        <div className="px-24 py-12 bg-band border-b border-rule text-13">
+        <div className="px-24 py-12 bg-band border-b border-rule text-15">
           Portal access granted for <strong>{invited.email}</strong> - temporary password:{' '}
           <code className="font-mono">{invited.password}</code>
         </div>
       )}
-      {error && <p role="alert" className="px-24 pt-12 text-13 text-red">{error}</p>}
+      {error && <p role="alert" className="px-24 pt-12 text-15 text-red">{error}</p>}
 
       {showForm && (
         <form onSubmit={handleCreate} className="px-24 py-20 border-b border-rule bg-band-alt max-w-[420px]">
@@ -108,7 +108,7 @@ export function Parties() {
               </Field>
               <Link
                 to="/organizations"
-                className="mt-6 inline-block font-mono text-10 tracking-[0.04em] border-b border-ink pb-2 hover:text-red hover:border-red"
+                className="mt-6 inline-block font-mono text-13 tracking-[0.04em] border-b border-ink pb-2 hover:text-red hover:border-red"
               >
                 + New organization
               </Link>
@@ -131,7 +131,7 @@ export function Parties() {
           </div>
           <button
             type="submit"
-            className="mt-16 min-h-[31px] px-14 py-6 bg-red border-0 text-white text-12.5 font-medium cursor-pointer hover:bg-red-hover"
+            className="mt-16 min-h-[31px] px-14 py-6 bg-red border-0 text-white text-15 font-medium cursor-pointer hover:bg-red-hover"
           >
             Create
           </button>
@@ -143,21 +143,21 @@ export function Parties() {
       ) : status === 'error' ? (
         <ErrorState onRetry={reload} />
       ) : status === 'empty' ? (
-        <p className="px-24 py-20 text-13">No parties on record yet.</p>
+        <p className="px-24 py-20 text-15">No parties on record yet.</p>
       ) : (
         parties.map((p) => (
           <div key={p.id} className="px-24 py-14 border-b border-hairline flex flex-wrap gap-x-16 gap-y-4 items-baseline">
-            <span className="flex-[1_1_220px] min-w-0 text-13.5 font-medium">{p.full_name}</span>
-            <span className="flex-[0_0_120px] font-mono text-10.5 tracking-[0.06em] text-muted uppercase">{p.type}</span>
-            <span className="flex-[1_1_200px] min-w-0 text-13 text-ink-2">{p.email}</span>
+            <span className="flex-[1_1_220px] min-w-0 text-16 font-medium">{p.full_name}</span>
+            <span className="flex-[0_0_120px] font-mono text-14 tracking-[0.06em] text-muted uppercase">{p.type}</span>
+            <span className="flex-[1_1_200px] min-w-0 text-15 text-ink-2">{p.email}</span>
             <span className="ml-auto">
               {p.user_id ? (
-                <span className="font-mono text-10.5 text-green">PORTAL ACCESS GRANTED</span>
+                <span className="font-mono text-14 text-green">PORTAL ACCESS GRANTED</span>
               ) : (
                 <button
                   type="button"
                   onClick={() => handleInvite(p.id)}
-                  className="min-h-[28px] px-12 border border-ink bg-transparent text-12 cursor-pointer hover:bg-band"
+                  className="min-h-[28px] px-12 border border-ink bg-transparent text-15 cursor-pointer hover:bg-band"
                 >
                   Grant access
                 </button>
@@ -170,12 +170,12 @@ export function Parties() {
   );
 }
 
-const inputClass = 'w-full border-0 border-b border-rule bg-transparent py-6 text-13 outline-none';
+const inputClass = 'w-full border-0 border-b border-rule bg-transparent py-6 text-15 outline-none';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-6">
-      <span className="font-mono text-9.5 tracking-[0.11em] text-muted uppercase">{label}</span>
+      <span className="font-mono text-13 tracking-[0.11em] text-muted uppercase">{label}</span>
       {children}
     </label>
   );

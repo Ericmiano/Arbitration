@@ -7,7 +7,6 @@ import { downloadCsv } from '../lib/csv';
 import {
   arbitratorLabel,
   disputeLine,
-  formatMoney,
   GROUP_DEFS,
   groupKeyForCase,
   marginNote,
@@ -121,8 +120,8 @@ export function Cases() {
     <div className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden">
       <div className="px-28 pt-26 pb-18 flex flex-wrap gap-x-16 gap-y-16 items-start justify-between">
         <div>
-          <h1 className="m-0 text-23 font-semibold tracking-[-0.015em] leading-[1.1]">All cases</h1>
-          <div className="mt-4 text-13 text-muted">
+          <h1 className="m-0 text-24 font-semibold tracking-[-0.015em] leading-[1.1]">All cases</h1>
+          <div className="mt-4 text-15 text-muted">
             {total} arbitration{total === 1 ? '' : 's'} on the register
           </div>
         </div>
@@ -131,13 +130,13 @@ export function Cases() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search cases"
-            className="w-[220px] h-[36px] border border-hairline rounded-md bg-band-alt px-14 text-13 outline-none"
+            className="w-[220px] h-[36px] border border-hairline rounded-md bg-band-alt px-14 text-15 outline-none"
           />
           <button
             type="button"
             onClick={handleExport}
             disabled={exporting}
-            className="h-[36px] px-16 rounded-md bg-red border-0 text-white text-13 font-semibold cursor-pointer shadow-[0_1px_2px_rgba(165,18,28,0.3)] disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-[36px] px-16 rounded-md bg-red border-0 text-white text-15 font-semibold cursor-pointer shadow-[0_1px_2px_rgba(165,18,28,0.3)] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {exporting ? 'Exporting...' : 'Export'}
           </button>
@@ -152,7 +151,7 @@ export function Cases() {
               key={f.label}
               type="button"
               onClick={() => setFilter(f.key)}
-              className={`px-16 py-9 rounded-md whitespace-nowrap text-13 border-0 cursor-pointer ${
+              className={`px-16 py-9 rounded-md whitespace-nowrap text-15 border-0 cursor-pointer ${
                 active ? 'bg-red-bg text-red font-medium' : 'bg-transparent text-ink-2'
               }`}
             >
@@ -169,11 +168,11 @@ export function Cases() {
         return (
           <div key={group.key} className="border-t border-hairline">
             <div className="flex flex-wrap gap-x-10 gap-y-2 items-baseline px-28 pt-16 pb-6">
-              <span className={`text-12.5 font-semibold uppercase tracking-[0.03em] ${group.tone}`}>
+              <span className={`text-15 font-semibold uppercase tracking-[0.03em] ${group.tone}`}>
                 {group.label}
               </span>
-              <span className="font-mono text-10.5 text-muted">{rows.length}</span>
-              <span className="text-11.5 text-muted ml-6">{group.note}</span>
+              <span className="font-mono text-14 text-muted">{rows.length}</span>
+              <span className="text-14 text-muted ml-6">{group.note}</span>
             </div>
 
             {group.dense
@@ -184,10 +183,10 @@ export function Cases() {
                     className="no-underline text-ink flex flex-wrap gap-x-16 gap-y-4 items-center cursor-pointer px-28 py-14 border-t border-hairline first:border-t-0 hover:bg-row-hover"
                   >
                     <div className="flex-1 min-w-0">
-                      <span className="font-mono text-11 text-muted mr-10">{c.case_number}</span>
-                      <span className="text-14 font-semibold">{c.project?.name ?? c.category}</span>
+                      <span className="font-mono text-14 text-muted mr-10">{c.case_number}</span>
+                      <span className="text-16 font-semibold">{c.project?.name ?? c.category}</span>
                     </div>
-                    <span className={`ml-auto px-12 py-5 rounded-full text-11.5 font-semibold whitespace-nowrap ${pillClasses(group.key)}`}>
+                    <span className={`ml-auto px-12 py-5 rounded-full text-14 font-semibold whitespace-nowrap ${pillClasses(group.key)}`}>
                       {pillLabel(c, group.key)}
                     </span>
                   </Link>
@@ -202,22 +201,22 @@ export function Cases() {
                       className="no-underline text-ink flex flex-wrap items-center gap-x-20 gap-y-8 cursor-pointer px-28 py-19 border-t border-hairline first:border-t-0 hover:bg-row-hover"
                     >
                       <div className="flex-[3_1_380px] min-w-0">
-                        <span className="font-mono text-11 text-muted">{c.case_number}</span>
-                        <div className="mt-2 text-15.5 font-semibold tracking-[-0.01em]">
+                        <span className="font-mono text-14 text-muted">{c.case_number}</span>
+                        <div className="mt-2 text-17 font-semibold tracking-[-0.01em]">
                           {c.project?.name ?? c.category}
                         </div>
-                        <div className="mt-4 text-13 text-ink-2">
+                        <div className="mt-4 text-15 text-ink-2">
                           {claimant} <span className="text-muted-2">v.</span> {respondent}
                         </div>
-                        <div className="mt-6 text-12 text-muted">
-                          {formatMoney(c.dispute_value, c.currency)} · {arbitratorLabel(c)}
+                        <div className="mt-6 text-15 text-muted">
+                          {arbitratorLabel(c)}
                         </div>
                       </div>
                       <div className="ml-auto flex flex-col items-end gap-4">
-                        <span className={`px-12 py-5 rounded-full text-11.5 font-semibold whitespace-nowrap ${pillClasses(group.key)}`}>
+                        <span className={`px-12 py-5 rounded-full text-14 font-semibold whitespace-nowrap ${pillClasses(group.key)}`}>
                           {pillLabel(c, group.key)}
                         </span>
-                        {note && <span className="text-11.5 text-muted text-right max-w-[220px]">{note}</span>}
+                        {note && <span className="text-14 text-muted text-right max-w-[220px]">{note}</span>}
                       </div>
                     </Link>
                   );
@@ -226,10 +225,10 @@ export function Cases() {
         );
       })}
 
-      {filtered.length === 0 && <p className="px-28 py-20 text-13">No cases match this filter.</p>}
+      {filtered.length === 0 && <p className="px-28 py-20 text-15">No cases match this filter.</p>}
 
-      <div className="px-28 py-16 flex flex-wrap gap-x-16 gap-y-10 items-center text-13 text-ink-2 border-t border-hairline">
-        <span className="text-12.5 text-muted">
+      <div className="px-28 py-16 flex flex-wrap gap-x-16 gap-y-10 items-center text-15 text-ink-2 border-t border-hairline">
+        <span className="text-15 text-muted">
           Page {currentPage} of {lastPage} · {total} total
         </span>
         <span className="ml-auto flex gap-16">
@@ -238,7 +237,7 @@ export function Cases() {
             onClick={handlePrevious}
             disabled={currentPage <= 1}
             aria-disabled={currentPage <= 1}
-            className="bg-transparent border-0 py-2 text-13 border-b border-ink cursor-pointer hover:text-red hover:border-red disabled:border-0 disabled:text-muted-3 disabled:cursor-not-allowed"
+            className="bg-transparent border-0 py-2 text-15 border-b border-ink cursor-pointer hover:text-red hover:border-red disabled:border-0 disabled:text-muted-3 disabled:cursor-not-allowed"
           >
             Previous
           </button>
@@ -247,7 +246,7 @@ export function Cases() {
             onClick={handleNext}
             disabled={currentPage >= lastPage}
             aria-disabled={currentPage >= lastPage}
-            className="bg-transparent border-0 py-2 text-13 border-b border-ink cursor-pointer hover:text-red hover:border-red disabled:border-0 disabled:text-muted-3 disabled:cursor-not-allowed"
+            className="bg-transparent border-0 py-2 text-15 border-b border-ink cursor-pointer hover:text-red hover:border-red disabled:border-0 disabled:text-muted-3 disabled:cursor-not-allowed"
           >
             Next
           </button>

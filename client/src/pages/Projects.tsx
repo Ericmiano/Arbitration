@@ -69,21 +69,21 @@ export function Projects() {
     <div className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden">
       <div className="px-24 pt-22 pb-18 border-b border-ink flex flex-wrap gap-x-26 gap-y-18 items-end">
         <div className="flex-1 min-w-[240px]">
-          <h1 className="m-0 text-27 font-semibold tracking-[-0.025em]">Projects</h1>
-          <div className="mt-8 font-mono text-10.5 tracking-[0.1em] text-muted">
+          <h1 className="m-0 text-28 font-semibold tracking-[-0.025em]">Projects</h1>
+          <div className="mt-8 font-mono text-14 tracking-[0.1em] text-muted">
             {status === 'loading' ? 'LOADING...' : `${projects.length} ON RECORD`}
           </div>
         </div>
         <button
           type="button"
           onClick={() => setShowProjectForm((v) => !v)}
-          className="min-h-[31px] px-14 py-6 bg-red border-0 text-white text-12.5 font-medium cursor-pointer whitespace-nowrap hover:bg-red-hover"
+          className="min-h-[31px] px-14 py-6 bg-red border-0 text-white text-15 font-medium cursor-pointer whitespace-nowrap hover:bg-red-hover"
         >
           {showProjectForm ? 'Cancel' : 'New project'}
         </button>
       </div>
 
-      {error && <p role="alert" className="px-24 pt-12 text-13 text-red">{error}</p>}
+      {error && <p role="alert" className="px-24 pt-12 text-15 text-red">{error}</p>}
 
       {showProjectForm && (
         <form onSubmit={handleCreateProject} className="px-24 py-20 border-b border-rule bg-band-alt max-w-[420px]">
@@ -108,7 +108,7 @@ export function Projects() {
           </div>
           <button
             type="submit"
-            className="mt-16 min-h-[31px] px-14 py-6 bg-red border-0 text-white text-12.5 font-medium cursor-pointer hover:bg-red-hover"
+            className="mt-16 min-h-[31px] px-14 py-6 bg-red border-0 text-white text-15 font-medium cursor-pointer hover:bg-red-hover"
           >
             Create
           </button>
@@ -120,21 +120,21 @@ export function Projects() {
       ) : status === 'error' ? (
         <ErrorState onRetry={reload} />
       ) : status === 'empty' ? (
-        <p className="px-24 py-20 text-13">No projects on record yet.</p>
+        <p className="px-24 py-20 text-15">No projects on record yet.</p>
       ) : (
         projects.map((project) => (
         <div key={project.id} className="border-b border-hairline px-24 py-18">
-          <div className="text-15 font-semibold tracking-[-0.01em]">{project.name}</div>
-          <div className="mt-4 font-mono text-10.5 text-muted uppercase">
+          <div className="text-17 font-semibold tracking-[-0.01em]">{project.name}</div>
+          <div className="mt-4 font-mono text-14 text-muted uppercase">
             {project.sector} {project.sector && '·'} {project.value ? formatMoney(project.value, project.currency) : ''}
           </div>
 
           <div className="mt-14">
-            <div className="font-mono text-9.5 tracking-[0.11em] text-muted uppercase">Contracts</div>
+            <div className="font-mono text-13 tracking-[0.11em] text-muted uppercase">Contracts</div>
             {project.contracts && project.contracts.length > 0 ? (
               <div className="mt-8">
                 {project.contracts.map((c) => (
-                  <div key={c.id} className="py-6 border-t border-hairline text-13 flex items-baseline gap-8">
+                  <div key={c.id} className="py-6 border-t border-hairline text-15 flex items-baseline gap-8">
                     <span className="font-mono">{c.reference_number ?? c.id}</span>
                     <span className={c.has_arbitration_clause ? 'text-green' : 'text-muted'}>
                       {c.has_arbitration_clause ? 'Has arbitration clause' : 'No arbitration clause'}
@@ -143,14 +143,14 @@ export function Projects() {
                 ))}
               </div>
             ) : (
-              <p className="mt-6 text-13 text-muted">No contracts yet.</p>
+              <p className="mt-6 text-15 text-muted">No contracts yet.</p>
             )}
           </div>
 
           <button
             type="button"
             onClick={() => setContractProjectId(contractProjectId === project.id ? null : project.id)}
-            className="mt-12 bg-transparent border-0 border-b border-ink py-2 text-12.5 cursor-pointer hover:text-red hover:border-red"
+            className="mt-12 bg-transparent border-0 border-b border-ink py-2 text-15 cursor-pointer hover:text-red hover:border-red"
           >
             {contractProjectId === project.id ? 'Cancel' : 'Add contract'}
           </button>
@@ -160,7 +160,7 @@ export function Projects() {
               <Field label="Reference number">
                 <input name="referenceNumber" className={inputClass} />
               </Field>
-              <label className="mt-14 flex items-center gap-8 text-13">
+              <label className="mt-14 flex items-center gap-8 text-15">
                 <input type="checkbox" name="hasArbitrationClause" /> Has an arbitration clause
               </label>
               <div className="mt-14 grid grid-cols-2 gap-14">
@@ -191,7 +191,7 @@ export function Projects() {
               </div>
               <button
                 type="submit"
-                className="mt-16 min-h-[31px] px-14 py-6 bg-red border-0 text-white text-12.5 font-medium cursor-pointer hover:bg-red-hover"
+                className="mt-16 min-h-[31px] px-14 py-6 bg-red border-0 text-white text-15 font-medium cursor-pointer hover:bg-red-hover"
               >
                 Create contract
               </button>
@@ -204,12 +204,12 @@ export function Projects() {
   );
 }
 
-const inputClass = 'w-full border-0 border-b border-rule bg-transparent py-6 text-13 outline-none';
+const inputClass = 'w-full border-0 border-b border-rule bg-transparent py-6 text-15 outline-none';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-6">
-      <span className="font-mono text-9.5 tracking-[0.11em] text-muted uppercase">{label}</span>
+      <span className="font-mono text-13 tracking-[0.11em] text-muted uppercase">{label}</span>
       {children}
     </label>
   );

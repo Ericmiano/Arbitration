@@ -63,17 +63,17 @@ export function Hearings() {
   return (
     <div className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden">
       <div className="px-24 pt-22 pb-18 border-b border-ink">
-        <h1 className="m-0 text-27 font-semibold tracking-[-0.025em]">Hearings</h1>
-        <div className="mt-8 font-mono text-10.5 tracking-[0.1em] text-muted uppercase">
+        <h1 className="m-0 text-28 font-semibold tracking-[-0.025em]">Hearings</h1>
+        <div className="mt-8 font-mono text-14 tracking-[0.1em] text-muted uppercase">
           {upcoming.length} upcoming · {past.length} past or cancelled
         </div>
       </div>
 
-      {mutationError && <p role="alert" className="px-24 pt-14 text-13 text-red">{mutationError}</p>}
+      {mutationError && <p role="alert" className="px-24 pt-14 text-15 text-red">{mutationError}</p>}
 
-      <div className="px-24 pt-18 pb-6 font-mono text-9.5 tracking-[0.12em] text-muted">UPCOMING</div>
+      <div className="px-24 pt-18 pb-6 font-mono text-13 tracking-[0.12em] text-muted">UPCOMING</div>
       {upcoming.length === 0 ? (
-        <p className="px-24 pb-18 text-13 text-muted">No hearings scheduled.</p>
+        <p className="px-24 pb-18 text-15 text-muted">No hearings scheduled.</p>
       ) : (
         upcoming.map((h) => (
           <HearingRow key={h.id} hearing={h} isStaff={isStaff} onStatusChange={handleStatusChange} />
@@ -82,7 +82,7 @@ export function Hearings() {
 
       {past.length > 0 && (
         <>
-          <div className="px-24 pt-20 pb-6 border-t border-rule font-mono text-9.5 tracking-[0.12em] text-muted">
+          <div className="px-24 pt-20 pb-6 border-t border-rule font-mono text-13 tracking-[0.12em] text-muted">
             PAST &amp; CANCELLED
           </div>
           {past.map((h) => (
@@ -91,7 +91,7 @@ export function Hearings() {
         </>
       )}
 
-      <div className="px-24 py-18 text-13 text-ink-2">
+      <div className="px-24 py-18 text-15 text-ink-2">
         New hearings are scheduled from within a case - open the case, go to its Hearings tab.
       </div>
     </div>
@@ -109,30 +109,30 @@ function HearingRow({
 }) {
   return (
     <div className="px-24 py-14 border-b border-hairline flex flex-wrap gap-x-16 gap-y-6 items-baseline">
-      <span className="flex-[0_0_170px] font-mono text-11.5 tracking-[0.04em]">{formatWhen(hearing.scheduled_at)}</span>
-      <Link to={`/cases/${hearing.case_id}`} className="flex-[1_1_180px] min-w-0 text-13.5 font-medium">
+      <span className="flex-[0_0_170px] font-mono text-14 tracking-[0.04em]">{formatWhen(hearing.scheduled_at)}</span>
+      <Link to={`/cases/${hearing.case_id}`} className="flex-[1_1_180px] min-w-0 text-16 font-medium">
         {hearing.case.case_number}
       </Link>
-      <span className="flex-[0_0_120px] font-mono text-10 tracking-[0.09em] text-muted uppercase">
+      <span className="flex-[0_0_120px] font-mono text-13 tracking-[0.09em] text-muted uppercase">
         {hearing.mode.replace('_', ' ')}
       </span>
-      <span className={`flex-[0_0_100px] font-mono text-10.5 tracking-[0.06em] uppercase ${statusTone(hearing.status)}`}>
+      <span className={`flex-[0_0_100px] font-mono text-14 tracking-[0.06em] uppercase ${statusTone(hearing.status)}`}>
         {hearing.status}
       </span>
-      <span className="basis-full text-12 text-muted">{hearing.venue_or_link}</span>
+      <span className="basis-full text-15 text-muted">{hearing.venue_or_link}</span>
       {isStaff && hearing.status === 'scheduled' && (
         <span className="flex gap-8">
           <button
             type="button"
             onClick={() => onStatusChange(hearing.id, 'completed')}
-            className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band"
+            className="min-h-[26px] px-10 border border-ink bg-transparent text-14 cursor-pointer hover:bg-band"
           >
             Mark completed
           </button>
           <button
             type="button"
             onClick={() => onStatusChange(hearing.id, 'cancelled')}
-            className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band"
+            className="min-h-[26px] px-10 border border-ink bg-transparent text-14 cursor-pointer hover:bg-band"
           >
             Cancel
           </button>

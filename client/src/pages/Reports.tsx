@@ -64,8 +64,8 @@ export function Reports() {
     <div className="flex flex-col gap-20">
       <div className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] px-24 pt-22 pb-18 flex flex-wrap gap-x-16 gap-y-10 items-end">
         <div className="flex-1 min-w-[240px]">
-          <h1 className="m-0 text-27 font-semibold tracking-[-0.025em]">Reports</h1>
-          <div className="mt-8 font-mono text-10.5 tracking-[0.1em] text-muted uppercase">
+          <h1 className="m-0 text-28 font-semibold tracking-[-0.025em]">Reports</h1>
+          <div className="mt-8 font-mono text-14 tracking-[0.1em] text-muted uppercase">
             Generated {formatDateTime(data.generatedAt)}
           </div>
         </div>
@@ -73,19 +73,19 @@ export function Reports() {
 
       <div className="flex flex-wrap gap-20">
         <div className="flex-[2_1_420px] bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden">
-          <div className="px-20 pt-16 pb-4 font-mono text-9.5 tracking-[0.12em] text-muted">CASE VOLUME · LAST 12 MONTHS</div>
+          <div className="px-20 pt-16 pb-4 font-mono text-13 tracking-[0.12em] text-muted">CASE VOLUME · LAST 12 MONTHS</div>
           <div className="px-20 pb-18 pt-8 flex items-end gap-6 h-[140px]">
             {data.caseVolumeByMonth.length === 0 ? (
-              <p className="text-13 text-muted self-center">No cases filed in the last 12 months.</p>
+              <p className="text-15 text-muted self-center">No cases filed in the last 12 months.</p>
             ) : (
               data.caseVolumeByMonth.map((m) => (
                 <div key={m.month} className="flex-1 flex flex-col items-center gap-6 h-full justify-end">
-                  <span className="font-mono text-10.5">{m.count}</span>
+                  <span className="font-mono text-14">{m.count}</span>
                   <div
                     className="w-full bg-red"
                     style={{ height: `${Math.max(4, (m.count / maxMonthly) * 90)}px` }}
                   />
-                  <span className="font-mono text-9.5 text-muted uppercase">{formatMonth(m.month)}</span>
+                  <span className="font-mono text-13 text-muted uppercase">{formatMonth(m.month)}</span>
                 </div>
               ))
             )}
@@ -93,13 +93,13 @@ export function Reports() {
         </div>
 
         <div className="flex-[1_1_260px] bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden">
-          <div className="px-20 pt-16 pb-4 font-mono text-9.5 tracking-[0.12em] text-muted">AVG. RESOLUTION TIME</div>
+          <div className="px-20 pt-16 pb-4 font-mono text-13 tracking-[0.12em] text-muted">AVG. RESOLUTION TIME</div>
           <div className="px-20 pb-20 pt-10">
             <div className="font-mono text-[38px] font-semibold leading-none">
               {data.avgResolutionDays ?? '—'}
-              {data.avgResolutionDays !== null && <span className="text-15 font-normal text-muted"> days</span>}
+              {data.avgResolutionDays !== null && <span className="text-17 font-normal text-muted"> days</span>}
             </div>
-            <p className="mt-8 text-12.5 text-ink-2">
+            <p className="mt-8 text-15 text-ink-2">
               Average time from filing to conclusion, across all concluded/closed cases on record.
             </p>
           </div>
@@ -107,15 +107,15 @@ export function Reports() {
       </div>
 
       <div className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden">
-        <div className="px-20 pt-16 pb-4 font-mono text-9.5 tracking-[0.12em] text-muted">CASES BY STATUS</div>
+        <div className="px-20 pt-16 pb-4 font-mono text-13 tracking-[0.12em] text-muted">CASES BY STATUS</div>
         <div className="px-20 pb-16 pt-8">
           {data.casesByStatus.map((s) => (
             <div key={s.status} className="flex items-center gap-12 py-6">
-              <span className="flex-[0_0_150px] text-13">{STATUS_LABELS[s.status] ?? s.status}</span>
+              <span className="flex-[0_0_150px] text-15">{STATUS_LABELS[s.status] ?? s.status}</span>
               <div className="flex-1 h-8 bg-band">
                 <div className="h-full bg-ink" style={{ width: `${totalCases ? (s.count / totalCases) * 100 : 0}%` }} />
               </div>
-              <span className="flex-[0_0_36px] text-right font-mono text-11.5">{s.count}</span>
+              <span className="flex-[0_0_36px] text-right font-mono text-14">{s.count}</span>
             </div>
           ))}
         </div>
@@ -123,11 +123,11 @@ export function Reports() {
 
       <div className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden">
         <div className="px-20 pt-16 pb-10 flex flex-wrap gap-x-12 gap-y-6 items-baseline">
-          <span className="font-mono text-9.5 tracking-[0.12em] text-muted">AWAITING AN ARBITRATOR UPDATE</span>
-          <span className="font-mono text-10.5 text-red">{needsUpdate.length}</span>
+          <span className="font-mono text-13 tracking-[0.12em] text-muted">AWAITING AN ARBITRATOR UPDATE</span>
+          <span className="font-mono text-14 text-red">{needsUpdate.length}</span>
         </div>
         {needsUpdate.length === 0 ? (
-          <p className="px-20 pb-16 text-13 text-muted">Every ongoing case has a recent progress update.</p>
+          <p className="px-20 pb-16 text-15 text-muted">Every ongoing case has a recent progress update.</p>
         ) : (
           needsUpdate.map((o) => (
             <Link
@@ -135,12 +135,12 @@ export function Reports() {
               to={`/cases/${o.caseId}`}
               className="no-underline text-ink flex flex-wrap gap-x-16 gap-y-4 items-baseline px-20 py-10 border-t border-hairline hover:bg-row-hover"
             >
-              <span className="font-mono text-11.5 flex-[0_0_120px]">{o.caseNumber}</span>
-              <span className="flex-[1_1_200px] min-w-0 text-13.5">{o.arbitratorName}</span>
-              <span className="font-mono text-11 text-red flex-[0_0_180px]">
+              <span className="font-mono text-14 flex-[0_0_120px]">{o.caseNumber}</span>
+              <span className="flex-[1_1_200px] min-w-0 text-16">{o.arbitratorName}</span>
+              <span className="font-mono text-14 text-red flex-[0_0_180px]">
                 {o.daysSinceLastUpdate} days since last update
               </span>
-              <span className="font-mono text-10.5 text-muted uppercase">
+              <span className="font-mono text-14 text-muted uppercase">
                 Last activity {formatDate(o.lastActivityAt)}
               </span>
             </Link>
@@ -150,11 +150,11 @@ export function Reports() {
 
       <div className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden">
         <div className="px-20 pt-16 pb-10 flex flex-wrap gap-x-16 gap-y-8 items-center">
-          <span className="font-mono text-9.5 tracking-[0.12em] text-muted">ARBITRATOR WORKLOAD</span>
+          <span className="font-mono text-13 tracking-[0.12em] text-muted">ARBITRATOR WORKLOAD</span>
           <button
             type="button"
             onClick={exportWorkload}
-            className="ml-auto min-h-[28px] px-12 border border-ink bg-transparent text-12 cursor-pointer hover:bg-band"
+            className="ml-auto min-h-[28px] px-12 border border-ink bg-transparent text-15 cursor-pointer hover:bg-band"
           >
             Export CSV
           </button>
@@ -166,10 +166,10 @@ export function Reports() {
             className="no-underline text-ink flex flex-wrap gap-x-16 gap-y-4 items-baseline px-20 py-10 border-t border-hairline hover:bg-row-hover"
           >
             <span className={`w-7 h-7 inline-block ${a.status === 'active' ? 'bg-green' : 'bg-muted-2'}`} />
-            <span className="flex-[1_1_220px] min-w-0 text-13.5 font-medium">{a.fullName}</span>
-            <span className="font-mono text-10.5 text-muted flex-[0_0_110px]">{a.activeCases} ACTIVE</span>
-            <span className="font-mono text-10.5 text-muted flex-[0_0_110px]">{a.casesClosedCount} CLOSED</span>
-            <span className="font-mono text-10.5 text-muted-2 flex-[0_0_90px]">SCORE {a.score}</span>
+            <span className="flex-[1_1_220px] min-w-0 text-16 font-medium">{a.fullName}</span>
+            <span className="font-mono text-14 text-muted flex-[0_0_110px]">{a.activeCases} ACTIVE</span>
+            <span className="font-mono text-14 text-muted flex-[0_0_110px]">{a.casesClosedCount} CLOSED</span>
+            <span className="font-mono text-14 text-muted-2 flex-[0_0_90px]">SCORE {a.score}</span>
           </Link>
         ))}
       </div>

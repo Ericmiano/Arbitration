@@ -59,11 +59,11 @@ export function FilingsTab({
   return (
     <div>
       <div className="flex items-baseline gap-14">
-        <span className="font-mono text-9.5 tracking-[0.12em] text-muted">FILINGS</span>
+        <span className="font-mono text-13 tracking-[0.12em] text-muted">FILINGS</span>
         <button
           type="button"
           onClick={() => setShowForm((v) => !v)}
-          className="ml-auto bg-transparent border-0 border-b border-ink py-2 text-12 cursor-pointer hover:text-red hover:border-red"
+          className="ml-auto bg-transparent border-0 border-b border-ink py-2 text-15 cursor-pointer hover:text-red hover:border-red"
         >
           {showForm ? 'Cancel' : 'New filing'}
         </button>
@@ -72,7 +72,7 @@ export function FilingsTab({
       {showForm && (
         <form onSubmit={handleCreate} className="mt-14 pb-16 border-b border-rule flex flex-col gap-8 max-w-[520px]">
           <div className="flex flex-wrap gap-8">
-            <select name="filingType" required defaultValue="" className="flex-1 border-0 border-b border-rule bg-transparent py-4 text-13 outline-none">
+            <select name="filingType" required defaultValue="" className="flex-1 border-0 border-b border-rule bg-transparent py-4 text-15 outline-none">
               <option value="" disabled>
                 Filing type
               </option>
@@ -82,7 +82,7 @@ export function FilingsTab({
                 </option>
               ))}
             </select>
-            <select name="partyId" defaultValue="" className="flex-1 border-0 border-b border-rule bg-transparent py-4 text-13 outline-none">
+            <select name="partyId" defaultValue="" className="flex-1 border-0 border-b border-rule bg-transparent py-4 text-15 outline-none">
               <option value="">Submitted on behalf of (optional)</option>
               {parties.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -95,20 +95,20 @@ export function FilingsTab({
             name="title"
             required
             placeholder="Title (e.g. Respondent's Statement of Defence)"
-            className="border-0 border-b border-rule bg-transparent py-4 text-13 outline-none"
+            className="border-0 border-b border-rule bg-transparent py-4 text-15 outline-none"
           />
           <textarea
             name="description"
             rows={2}
             placeholder="Description (optional)"
-            className="border border-rule bg-sheet p-8 text-13 outline-none"
+            className="border border-rule bg-sheet p-8 text-15 outline-none"
           />
           {documents.length > 0 && (
             <div>
-              <div className="font-mono text-9.5 tracking-[0.1em] text-muted mb-4">ATTACH EXISTING DOCUMENTS</div>
+              <div className="font-mono text-13 tracking-[0.1em] text-muted mb-4">ATTACH EXISTING DOCUMENTS</div>
               <div className="flex flex-col gap-4">
                 {documents.map((d) => (
-                  <label key={d.publicId} className="flex items-center gap-7 text-12.5">
+                  <label key={d.publicId} className="flex items-center gap-7 text-15">
                     <input type="checkbox" checked={selectedDocs.includes(d.publicId)} onChange={() => toggleDoc(d.publicId)} />
                     {d.fileName}
                   </label>
@@ -119,7 +119,7 @@ export function FilingsTab({
           <button
             type="submit"
             disabled={pending}
-            className="self-start min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+            className="self-start min-h-[31px] px-14 border border-ink bg-transparent text-15 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
           >
             Submit filing
           </button>
@@ -130,10 +130,10 @@ export function FilingsTab({
         {filings.map((f) => (
           <div key={f.id} className="py-12 border-t border-hairline">
             <div className="flex flex-wrap gap-x-14 gap-y-4 items-baseline">
-              <span className="text-13.5 font-medium">{f.title}</span>
-              <span className="font-mono text-10 tracking-[0.09em] text-muted uppercase">{f.filing_type.replace(/_/g, ' ')}</span>
+              <span className="text-16 font-medium">{f.title}</span>
+              <span className="font-mono text-13 tracking-[0.09em] text-muted uppercase">{f.filing_type.replace(/_/g, ' ')}</span>
               <span
-                className={`font-mono text-10 tracking-[0.08em] uppercase ${
+                className={`font-mono text-13 tracking-[0.08em] uppercase ${
                   f.status === 'accepted' ? 'text-green' : f.status === 'rejected' ? 'text-red' : 'text-amber'
                 }`}
               >
@@ -146,7 +146,7 @@ export function FilingsTab({
                       type="button"
                       disabled={pending}
                       onClick={() => onAction(() => decideFiling(f.id, 'accepted'))}
-                      className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                      className="min-h-[26px] px-10 border border-ink bg-transparent text-14 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       Accept
                     </button>
@@ -157,7 +157,7 @@ export function FilingsTab({
                         const reason = window.prompt('Reason for rejecting this filing?');
                         if (reason) onAction(() => decideFiling(f.id, 'rejected', reason));
                       }}
-                      className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                      className="min-h-[26px] px-10 border border-ink bg-transparent text-14 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       Reject
                     </button>
@@ -166,19 +166,19 @@ export function FilingsTab({
                 <button
                   type="button"
                   onClick={() => setAttachingTo(attachingTo === f.id ? null : f.id)}
-                  className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band"
+                  className="min-h-[26px] px-10 border border-ink bg-transparent text-14 cursor-pointer hover:bg-band"
                 >
                   + Exhibit
                 </button>
               </span>
             </div>
-            <div className="mt-4 text-12 text-muted">
+            <div className="mt-4 text-15 text-muted">
               {f.party ? `${f.party.full_name} · ` : ''}
               {formatDate(f.submitted_at)}
               {f.description && ` · ${f.description}`}
             </div>
             {f.documents.length > 0 && (
-              <div className="mt-6 flex flex-wrap gap-x-14 gap-y-4 font-mono text-10.5 text-muted-2">
+              <div className="mt-6 flex flex-wrap gap-x-14 gap-y-4 font-mono text-14 text-muted-2">
                 {f.documents.map((d) => (
                   <span key={d.public_id} className="flex items-center gap-5">
                     {d.pivot.exhibit_number && (
@@ -192,7 +192,7 @@ export function FilingsTab({
               </div>
             )}
             {f.status === 'rejected' && f.rejection_reason && (
-              <div className="mt-4 text-12 text-red">Rejected: {f.rejection_reason}</div>
+              <div className="mt-4 text-15 text-red">Rejected: {f.rejection_reason}</div>
             )}
 
             {attachingTo === f.id && (
@@ -205,7 +205,7 @@ export function FilingsTab({
                 }}
                 className="mt-8 p-10 bg-band-alt flex flex-wrap gap-8 items-center max-w-[460px]"
               >
-                <select name="documentPublicId" required defaultValue="" className="flex-1 border-0 border-b border-rule bg-transparent py-4 text-13 outline-none">
+                <select name="documentPublicId" required defaultValue="" className="flex-1 border-0 border-b border-rule bg-transparent py-4 text-15 outline-none">
                   <option value="" disabled>
                     Select a document already on file
                   </option>
@@ -218,7 +218,7 @@ export function FilingsTab({
                 <button
                   type="submit"
                   disabled={pending}
-                  className="min-h-[29px] px-12 border border-ink bg-transparent text-12 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="min-h-[29px] px-12 border border-ink bg-transparent text-15 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   Attach
                 </button>
@@ -226,7 +226,7 @@ export function FilingsTab({
             )}
           </div>
         ))}
-        {filings.length === 0 && <p className="py-14 text-13 text-muted">No filings submitted yet.</p>}
+        {filings.length === 0 && <p className="py-14 text-15 text-muted">No filings submitted yet.</p>}
       </div>
     </div>
   );

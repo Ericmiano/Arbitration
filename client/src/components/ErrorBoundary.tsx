@@ -32,9 +32,9 @@ export class ErrorBoundary extends Component<Props, State> {
 
     const card = (
       <div role="alert" className="w-full max-w-[420px] bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] px-30 py-34">
-        <div className="font-mono text-9.5 tracking-[0.14em] text-muted">SOMETHING WENT WRONG</div>
-        <h1 className="mt-5 mb-0 text-27 font-semibold tracking-[-0.025em] leading-[1.2]">This screen couldn't load</h1>
-        <p className="mt-12 mb-0 text-13 text-ink-2 leading-[1.6]">
+        <div className="font-mono text-13 tracking-[0.14em] text-muted">SOMETHING WENT WRONG</div>
+        <h1 className="mt-5 mb-0 text-28 font-semibold tracking-[-0.025em] leading-[1.2]">This screen couldn't load</h1>
+        <p className="mt-12 mb-0 text-15 text-ink-2 leading-[1.6]">
           The error has been logged. Reload to try again; if it keeps happening, tell the system administrator which
           screen you were on.
         </p>
@@ -42,13 +42,13 @@ export class ErrorBoundary extends Component<Props, State> {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="min-h-[31px] px-14 py-6 bg-red border-0 text-white text-12.5 font-medium cursor-pointer hover:bg-red-hover"
+            className="min-h-[31px] px-14 py-6 bg-red border-0 text-white text-15 font-medium cursor-pointer hover:bg-red-hover"
           >
             Reload
           </button>
           <a
             href="/dashboard"
-            className="inline-flex items-center min-h-[31px] px-14 border border-ink text-12.5 text-ink no-underline hover:bg-band"
+            className="inline-flex items-center min-h-[31px] px-14 border border-ink text-15 text-ink no-underline hover:bg-band"
           >
             Back to the docket
           </a>

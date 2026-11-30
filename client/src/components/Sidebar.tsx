@@ -24,14 +24,14 @@ function NavRow({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }
       to={item.to}
       onClick={onNavigate}
       aria-current={isActive ? 'page' : undefined}
-      className={`flex items-center gap-12 min-h-[34px] pr-18 py-8 text-13.5 no-underline ${
+      className={`flex items-center gap-12 min-h-[34px] pr-18 py-8 text-16 no-underline ${
         isActive ? 'bg-nav-bg-active text-nav-text-active' : 'text-nav-text hover:text-nav-text-active'
       }`}
     >
       <span className={`self-stretch w-[2px] ${isActive ? 'bg-red' : 'bg-transparent'}`} />
       <span className="flex-1">{item.label}</span>
       {item.count !== undefined && (
-        <span className={`font-mono text-10.5 ${isActive ? 'text-nav-count-active' : 'text-nav-count'}`}>
+        <span className={`font-mono text-14 ${isActive ? 'text-nav-count-active' : 'text-nav-count'}`}>
           {item.count}
         </span>
       )}
@@ -139,17 +139,17 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         aria-label="Main"
         role={open ? 'dialog' : undefined}
         aria-modal={open ? true : undefined}
-        className={`bg-nav-bg text-nav-text flex flex-col fixed inset-y-0 left-0 w-[226px] z-20 transition-transform duration-200 md:static md:z-auto md:translate-x-0 md:sticky md:top-0 md:h-screen ${
+        className={`bg-nav-bg text-nav-text flex flex-col fixed inset-y-0 left-0 w-[248px] z-20 transition-transform duration-200 md:static md:z-auto md:translate-x-0 md:sticky md:top-0 md:h-screen ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         <div className="px-18 pt-20 pb-16 border-b border-nav-border flex items-center gap-10">
           <img src={aakMark} alt="" aria-hidden="true" className="w-30 h-30 shrink-0" />
           <div className="flex-1">
-            <div className="font-mono text-15 font-semibold tracking-[0.16em] text-nav-text-active">
+            <div className="font-mono text-17 font-semibold tracking-[0.16em] text-nav-text-active">
               A<span className="text-red">A</span>K
             </div>
-            <div className="mt-3 font-mono text-9.5 tracking-[0.14em] text-nav-muted">
+            <div className="mt-3 font-mono text-13 tracking-[0.14em] text-nav-muted">
               ARBITRATION REGISTER
             </div>
           </div>
@@ -177,18 +177,18 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         </div>
 
         <div className="mt-auto px-18 py-15 border-t border-nav-border">
-          <div className="text-12.5 text-nav-text-active">{user?.fullName ?? 'AAK'}</div>
-          <div className="mt-3 font-mono text-9.5 tracking-[0.1em] text-nav-muted uppercase">
+          <div className="text-15 text-nav-text-active">{user?.fullName ?? 'AAK'}</div>
+          <div className="mt-3 font-mono text-13 tracking-[0.1em] text-nav-muted uppercase">
             {roleLabel(user?.role)}
           </div>
           <button
             type="button"
             onClick={handleSignOut}
-            className="mt-10 bg-transparent border-0 p-0 font-mono text-9.5 tracking-[0.1em] text-nav-count uppercase cursor-pointer hover:text-nav-text-active"
+            className="mt-10 bg-transparent border-0 p-0 font-mono text-13 tracking-[0.1em] text-nav-count uppercase cursor-pointer hover:text-nav-text-active"
           >
             Sign out
           </button>
-          {signOutError && <div role="alert" className="mt-6 text-11.5 text-red">{signOutError}</div>}
+          {signOutError && <div role="alert" className="mt-6 text-14 text-red">{signOutError}</div>}
         </div>
       </nav>
     </>

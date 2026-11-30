@@ -163,7 +163,7 @@ export function GlobalSearch() {
   return (
     <div ref={containerRef} className="relative ml-auto w-[250px] max-w-[40vw]">
       <label className="flex items-center gap-9 border-b border-rule h-[30px] w-full">
-        <span className="font-mono text-9.5 tracking-[0.12em] text-muted-2">FIND</span>
+        <span className="font-mono text-13 tracking-[0.12em] text-muted-2">FIND</span>
         <input
           type="text"
           role="combobox"
@@ -176,7 +176,7 @@ export function GlobalSearch() {
           onKeyDown={handleKeyDown}
           onFocus={() => groups.length > 0 && setOpen(true)}
           placeholder="Case number, party or project"
-          className="border-0 bg-transparent outline-none text-13 w-full text-ink"
+          className="border-0 bg-transparent outline-none text-15 w-full text-ink"
         />
       </label>
 
@@ -189,7 +189,7 @@ export function GlobalSearch() {
         >
           {groups.map((group) => (
             <div key={group.type} role="group" aria-label={group.type}>
-              <div className="px-14 py-6 bg-band font-mono text-9.5 tracking-[0.12em] text-muted uppercase border-b border-hairline">
+              <div className="px-14 py-6 bg-band font-mono text-13 tracking-[0.12em] text-muted uppercase border-b border-hairline">
                 {group.type}
               </div>
               {group.items.map((item) => {
@@ -209,8 +209,8 @@ export function GlobalSearch() {
                       highlighted === index ? 'bg-row-hover' : 'bg-transparent'
                     }`}
                   >
-                    <span className="text-13 text-ink">{item.label}</span>
-                    {item.sublabel && <span className="text-11 text-muted-2">{item.sublabel}</span>}
+                    <span className="text-15 text-ink">{item.label}</span>
+                    {item.sublabel && <span className="text-14 text-muted-2">{item.sublabel}</span>}
                   </button>
                 );
               })}

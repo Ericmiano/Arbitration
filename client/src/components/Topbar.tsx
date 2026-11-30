@@ -34,24 +34,24 @@ export function Topbar({ crumb, navOpen, onOpenNav }: { crumb: string; navOpen: 
         </div>
       </button>
 
-      <span className="font-mono text-10 tracking-[0.13em] text-muted">{crumb}</span>
+      <span className="font-mono text-13 tracking-[0.13em] text-muted">{crumb}</span>
 
       <GlobalSearch />
 
       <button
         type="button"
         onClick={() => navigate('/notifications')}
-        className="h-[30px] px-4 bg-transparent border-0 border-b border-transparent text-12.5 cursor-pointer flex items-center gap-7 hover:border-ink"
+        className="h-[30px] px-4 bg-transparent border-0 border-b border-transparent text-15 cursor-pointer flex items-center gap-7 hover:border-ink"
       >
         <span>Notifications</span>
-        {unreadCount > 0 && <span className="font-mono text-11 text-red">{unreadCount}</span>}
+        {unreadCount > 0 && <span className="font-mono text-14 text-red">{unreadCount}</span>}
       </button>
 
       {isStaff && (
         <button
           type="button"
           onClick={() => navigate('/cases/new')}
-          className="min-h-[31px] px-14 py-6 bg-red border-0 text-white text-12.5 font-medium cursor-pointer whitespace-nowrap hover:bg-red-hover"
+          className="min-h-[31px] px-14 py-6 bg-red border-0 text-white text-15 font-medium cursor-pointer whitespace-nowrap hover:bg-red-hover"
         >
           Start new arbitration
         </button>

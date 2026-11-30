@@ -300,16 +300,16 @@ export function CaseDetail() {
     <div className="bg-sheet border border-hairline rounded-lg shadow-[0_1px_3px_rgba(23,21,14,0.06),0_1px_2px_rgba(23,21,14,0.04)] overflow-hidden">
       <div className="px-24 pt-22 pb-18 border-b border-ink flex flex-wrap gap-x-24 gap-y-18 items-start justify-between">
         <div className="flex-[1_1_340px] min-w-0">
-          <div className="font-mono text-11.5 tracking-[0.12em] text-muted">
+          <div className="font-mono text-14 tracking-[0.12em] text-muted">
             {caseRecord.case_number} · FILED {formatMonoDate(caseRecord.filed_at)}
           </div>
-          <h1 className="mt-9 mb-0 text-26 font-semibold tracking-[-0.025em] leading-[1.2]">
+          <h1 className="mt-9 mb-0 text-28 font-semibold tracking-[-0.025em] leading-[1.2]">
             {caseRecord.parties.find((p) => p.pivot.role === 'claimant')?.full_name ?? 'Claimant'}
             <br />
-            <span className="font-normal text-17 text-muted">v.</span>{' '}
+            <span className="font-normal text-19 text-muted">v.</span>{' '}
             {caseRecord.parties.find((p) => p.pivot.role === 'respondent')?.full_name ?? 'Respondent'}
           </h1>
-          <div className={`mt-10 flex items-center gap-8 font-mono text-11 tracking-[0.08em] ${statusTone(group)}`}>
+          <div className={`mt-10 flex items-center gap-8 font-mono text-14 tracking-[0.08em] ${statusTone(group)}`}>
             <span className={`w-7 h-7 inline-block ${statusTone(group).replace('text-', 'bg-')}`} />
             {statusLine}
           </div>
@@ -318,14 +318,14 @@ export function CaseDetail() {
           <button
             type="button"
             onClick={() => setTab('Documents')}
-            className="min-h-[31px] px-12 py-6 bg-transparent border border-ink text-12.5 cursor-pointer whitespace-nowrap hover:bg-band"
+            className="min-h-[31px] px-12 py-6 bg-transparent border border-ink text-15 cursor-pointer whitespace-nowrap hover:bg-band"
           >
             Upload document
           </button>
           <button
             type="button"
             onClick={() => setTab('Hearings')}
-            className="min-h-[31px] px-12 py-6 bg-transparent border border-ink text-12.5 cursor-pointer whitespace-nowrap hover:bg-band"
+            className="min-h-[31px] px-12 py-6 bg-transparent border border-ink text-15 cursor-pointer whitespace-nowrap hover:bg-band"
           >
             Schedule hearing
           </button>
@@ -333,7 +333,7 @@ export function CaseDetail() {
             <button
               type="button"
               onClick={() => setTab('Arbitrator')}
-              className="min-h-[31px] px-14 py-6 bg-red border border-red text-white text-12.5 font-medium cursor-pointer whitespace-nowrap hover:bg-red-hover"
+              className="min-h-[31px] px-14 py-6 bg-red border border-red text-white text-15 font-medium cursor-pointer whitespace-nowrap hover:bg-red-hover"
             >
               {assignment ? 'Record outcome' : 'Assign arbitrator'}
             </button>
@@ -353,7 +353,7 @@ export function CaseDetail() {
               aria-controls={`case-tabpanel-${tabSlug(t)}`}
               type="button"
               onClick={() => setTab(t)}
-              className={`px-16 py-10 text-12.5 border-0 cursor-pointer ${
+              className={`px-16 py-10 text-15 border-0 cursor-pointer ${
                 active ? 'bg-sheet font-semibold text-ink shadow-[inset_0_-2px_0_#A5121C]' : 'bg-transparent text-ink-2'
               }`}
             >
@@ -363,7 +363,7 @@ export function CaseDetail() {
         })}
       </div>
 
-      {error && <p role="alert" className="px-24 pt-14 text-13 text-red">{error}</p>}
+      {error && <p role="alert" className="px-24 pt-14 text-15 text-red">{error}</p>}
 
       {tab === 'Overview' && (
         <div id="case-tabpanel-overview" role="tabpanel" aria-labelledby="case-tab-overview" tabIndex={0} className="flex flex-wrap">
@@ -373,13 +373,13 @@ export function CaseDetail() {
             <CaseFilePreview documents={documents} onViewAll={() => setTab('Documents')} />
           </div>
           <aside className="flex-[1_1_258px] min-w-0 border-l border-rule bg-sheet-alt">
-            <div className="px-18 py-13 border-b border-rule font-mono text-9.5 tracking-[0.12em] text-muted">
+            <div className="px-18 py-13 border-b border-rule font-mono text-13 tracking-[0.12em] text-muted">
               PROCEDURAL HISTORY
             </div>
             <div className="px-18 pt-15 pb-18">
               {displayTimeline.map((e, i) => (
                 <div key={i} className="flex gap-10">
-                  <span className="flex-[0_0_62px] font-mono text-10 tracking-[0.04em] text-muted pt-2">
+                  <span className="flex-[0_0_62px] font-mono text-13 tracking-[0.04em] text-muted pt-2">
                     {formatMonoDate(e.date)}
                   </span>
                   <span className="flex-[0_0_7px] flex flex-col items-center">
@@ -392,13 +392,13 @@ export function CaseDetail() {
                   </span>
                   <span className="flex-1 min-w-0 pb-15">
                     <span
-                      className={`block text-13 font-medium ${
+                      className={`block text-15 font-medium ${
                         e.tone === 'overdue' ? 'text-red' : e.tone === 'future' ? 'text-green' : 'text-ink'
                       }`}
                     >
                       {e.title}
                     </span>
-                    <span className="block mt-3 text-11.5 text-muted">{e.meta}</span>
+                    <span className="block mt-3 text-14 text-muted">{e.meta}</span>
                   </span>
                 </div>
               ))}
@@ -411,8 +411,8 @@ export function CaseDetail() {
         <div id="case-tabpanel-parties" role="tabpanel" aria-labelledby="case-tab-parties" tabIndex={0} className="px-20 py-16">
           {caseRecord.parties.map((p) => (
             <div key={p.id} className="py-10 border-t border-hairline first:border-t-0">
-              <span className="font-mono text-9.5 tracking-[0.1em] text-muted uppercase">{p.pivot.role}</span>
-              <div className="text-15 font-semibold">{p.full_name}</div>
+              <span className="font-mono text-13 tracking-[0.1em] text-muted uppercase">{p.pivot.role}</span>
+              <div className="text-17 font-semibold">{p.full_name}</div>
             </div>
           ))}
         </div>
@@ -422,8 +422,8 @@ export function CaseDetail() {
         <div id="case-tabpanel-arbitrator" role="tabpanel" aria-labelledby="case-tab-arbitrator" tabIndex={0} className="px-20 py-16">
           {caseRecord.basis === 'mutual_agreement' && caseRecord.status === 'pending_agreement' && isStaff && (
             <div className="mb-20 pb-20 border-b border-rule">
-              <div className="font-mono text-9.5 tracking-[0.12em] text-muted">CONFIRM SUBMISSION AGREEMENT</div>
-              <p className="mt-8 text-13 text-ink-2">
+              <div className="font-mono text-13 tracking-[0.12em] text-muted">CONFIRM SUBMISSION AGREEMENT</div>
+              <p className="mt-8 text-15 text-ink-2">
                 Upload the signed submission agreement in Documents first, then confirm it here using its document
                 ID.
               </p>
@@ -432,12 +432,12 @@ export function CaseDetail() {
                   name="documentPublicId"
                   placeholder="Document public ID"
                   required
-                  className="flex-1 border-0 border-b border-rule bg-transparent py-4 text-13 outline-none"
+                  className="flex-1 border-0 border-b border-rule bg-transparent py-4 text-15 outline-none"
                 />
                 <button
                   type="submit"
                   disabled={pending}
-                  className="min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="min-h-[31px] px-14 border border-ink bg-transparent text-15 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   Confirm
                 </button>
@@ -447,8 +447,8 @@ export function CaseDetail() {
 
           {!tribunal && isStaff && caseRecord.status === 'pending_assignment' && (
             <div className="pb-20 border-b border-rule">
-              <div className="font-mono text-9.5 tracking-[0.12em] text-muted">CONSTITUTE TRIBUNAL</div>
-              <p className="mt-8 text-13 text-ink-2">
+              <div className="font-mono text-13 tracking-[0.12em] text-muted">CONSTITUTE TRIBUNAL</div>
+              <p className="mt-8 text-15 text-ink-2">
                 A sole arbitrator decides alone; a 3-member panel has two co-arbitrators and a chairperson.
               </p>
               <div className="mt-8 flex gap-8">
@@ -456,7 +456,7 @@ export function CaseDetail() {
                   type="button"
                   disabled={pending}
                   onClick={() => handleCreateTribunal('sole')}
-                  className="min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="min-h-[31px] px-14 border border-ink bg-transparent text-15 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   Sole arbitrator
                 </button>
@@ -464,7 +464,7 @@ export function CaseDetail() {
                   type="button"
                   disabled={pending}
                   onClick={() => handleCreateTribunal('panel')}
-                  className="min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="min-h-[31px] px-14 border border-ink bg-transparent text-15 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   3-member panel
                 </button>
@@ -474,7 +474,7 @@ export function CaseDetail() {
 
           {tribunal ? (
             <div className="mt-20">
-              <div className="font-mono text-9.5 tracking-[0.12em] text-muted">
+              <div className="font-mono text-13 tracking-[0.12em] text-muted">
                 {tribunal.tribunal_type === 'sole' ? 'SOLE ARBITRATOR' : 'ARBITRAL PANEL'} · {tribunal.status.toUpperCase()}
               </div>
               <div className="mt-8">
@@ -485,12 +485,12 @@ export function CaseDetail() {
                   const canRespond = isPending && (isStaff || isNominee);
                   return (
                     <div key={m.id} className="py-10 border-t border-hairline first:border-t-0 flex flex-wrap items-baseline gap-x-16 gap-y-4">
-                      <Link to={`/arbitrators/${m.arbitrator_id}`} className="flex-[1_1_200px] text-14 font-semibold text-ink hover:text-red">
+                      <Link to={`/arbitrators/${m.arbitrator_id}`} className="flex-[1_1_200px] text-16 font-semibold text-ink hover:text-red">
                         {m.arbitrator.full_name}
                       </Link>
-                      <span className="font-mono text-10.5 text-muted uppercase">{m.role.replace(/_/g, ' ')}</span>
+                      <span className="font-mono text-14 text-muted uppercase">{m.role.replace(/_/g, ' ')}</span>
                       <span
-                        className={`font-mono text-10.5 uppercase ${
+                        className={`font-mono text-14 uppercase ${
                           isPending
                             ? 'text-amber'
                             : isMemberActive
@@ -508,7 +508,7 @@ export function CaseDetail() {
                             type="button"
                             disabled={pending}
                             onClick={() => handleAcceptNomination(m.id)}
-                            className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                            className="min-h-[26px] px-10 border border-ink bg-transparent text-14 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                           >
                             Accept
                           </button>
@@ -516,7 +516,7 @@ export function CaseDetail() {
                             type="button"
                             disabled={pending}
                             onClick={() => handleDeclineNomination(m.id)}
-                            className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                            className="min-h-[26px] px-10 border border-ink bg-transparent text-14 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                           >
                             Decline
                           </button>
@@ -527,7 +527,7 @@ export function CaseDetail() {
                           type="button"
                           disabled={pending}
                           onClick={() => handleWithdrawMember(m.id)}
-                          className="ml-auto min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                          className="ml-auto min-h-[26px] px-10 border border-ink bg-transparent text-14 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                         >
                           Withdraw
                         </button>
@@ -539,7 +539,7 @@ export function CaseDetail() {
 
               {tribunal.status === 'forming' && isStaff && (
                 <div className="mt-20 pt-16 border-t border-rule">
-                  <div className="font-mono text-9.5 tracking-[0.12em] text-muted">
+                  <div className="font-mono text-13 tracking-[0.12em] text-muted">
                     OPEN SEAT{remainingSeats(tribunal.tribunal_type, activeTribunalMembers(caseRecord)).length === 1 ? '' : 'S'}:{' '}
                     {[...new Set(remainingSeats(tribunal.tribunal_type, activeTribunalMembers(caseRecord)))]
                       .map((r) => r.replace(/_/g, ' '))
@@ -547,21 +547,19 @@ export function CaseDetail() {
                       .toUpperCase()}
                   </div>
                   {eligible.length === 0 ? (
-                    <p className="mt-8 text-13 text-muted">No conflict-free active arbitrators available.</p>
+                    <p className="mt-8 text-15 text-muted">No conflict-free active arbitrators available.</p>
                   ) : (
                     <div className="mt-8">
                       {eligible.map((a) => (
                         <div key={a.id} className="py-10 border-t border-hairline flex flex-wrap items-baseline gap-x-16 gap-y-4">
-                          <span className="flex-[1_1_200px] text-13.5 font-medium">{a.full_name}</span>
-                          <span className="font-mono text-10.5 text-ink">MATCH {a.matchScore}</span>
-                          <span className="font-mono text-10.5 text-muted">
-                            {a.years_of_practice ?? '?'}Y FIELD · {a.years_as_arbitrator}Y ARBITRATOR
-                          </span>
-                          <span className="font-mono text-10.5 text-muted">
-                            {a.recent_case_count ?? 0} CASES / 12MO · LAST {a.lastAssignedAt ? formatDate(a.lastAssignedAt) : 'NEVER'}
+                          <span className="flex-[1_1_200px] text-16 font-medium">{a.full_name}</span>
+                          <span className="text-15 font-semibold text-ink">Match {a.matchScore}</span>
+                          <span className="text-15 text-muted">
+                            {a.years_of_practice ?? '?'} yrs experience · last appointed{' '}
+                            {a.lastAssignedAt ? formatDate(a.lastAssignedAt) : 'never'}
                           </span>
                           {a.priorEngagementFlags && a.priorEngagementFlags.length > 0 && (
-                            <span className="font-mono text-10.5 text-amber">PRIOR ENGAGEMENT</span>
+                            <span className="font-mono text-14 text-amber">PRIOR ENGAGEMENT</span>
                           )}
                           <div className="ml-auto flex gap-6">
                             {[...new Set(remainingSeats(tribunal.tribunal_type, activeTribunalMembers(caseRecord)))].map((role) => (
@@ -570,7 +568,7 @@ export function CaseDetail() {
                                 type="button"
                                 disabled={pending}
                                 onClick={() => handleAppointMember(a.id, role)}
-                                className="min-h-[28px] px-12 border border-ink bg-transparent text-12 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                                className="min-h-[28px] px-12 border border-ink bg-transparent text-15 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                               >
                                 {tribunal.tribunal_type === 'sole' ? 'Appoint' : `Appoint as ${role.replace(/_/g, ' ')}`}
                               </button>
@@ -585,8 +583,8 @@ export function CaseDetail() {
 
               {tribunal.status === 'constituted' && (isStaff || isOwningArbitrator) && (
                 <form onSubmit={handleConclude} className="mt-20 pt-16 border-t border-rule max-w-[420px]">
-                  <div className="font-mono text-9.5 tracking-[0.12em] text-muted">RECORD OUTCOME</div>
-                  <select name="outcome" required defaultValue="award_issued" className="mt-8 w-full border-0 border-b border-rule bg-transparent py-4 text-13 outline-none">
+                  <div className="font-mono text-13 tracking-[0.12em] text-muted">RECORD OUTCOME</div>
+                  <select name="outcome" required defaultValue="award_issued" className="mt-8 w-full border-0 border-b border-rule bg-transparent py-4 text-15 outline-none">
                     <option value="award_issued">Award issued</option>
                     <option value="settled">Settled</option>
                     <option value="withdrawn">Withdrawn</option>
@@ -595,16 +593,16 @@ export function CaseDetail() {
                     name="outcomeDetail"
                     placeholder="Outcome details"
                     rows={3}
-                    className="mt-8 w-full border border-rule bg-transparent p-8 text-13 outline-none"
+                    className="mt-8 w-full border border-rule bg-transparent p-8 text-15 outline-none"
                   />
-                  <label className="mt-8 flex items-center gap-8 text-13">
+                  <label className="mt-8 flex items-center gap-8 text-15">
                     <input type="checkbox" name="awardChallenged" />
                     Award has been formally challenged
                   </label>
                   <button
                     type="submit"
                     disabled={pending}
-                    className="mt-8 min-h-[31px] px-14 bg-red border-0 text-white text-12.5 font-medium cursor-pointer hover:bg-red-hover disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="mt-8 min-h-[31px] px-14 bg-red border-0 text-white text-15 font-medium cursor-pointer hover:bg-red-hover disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     Mark concluded
                   </button>
@@ -615,8 +613,8 @@ export function CaseDetail() {
                 (caseRecord.award_challenge_resolution === 'pending' || caseRecord.award_challenge_resolution === null) &&
                 isAdminOrRegistrar && (
                 <div className="mt-20 pt-16 border-t border-rule max-w-[420px]">
-                  <div className="font-mono text-9.5 tracking-[0.12em] text-muted">AWARD CHALLENGE - AWAITING RESOLUTION</div>
-                  <p className="mt-6 text-13 text-ink-2">
+                  <div className="font-mono text-13 tracking-[0.12em] text-muted">AWARD CHALLENGE - AWAITING RESOLUTION</div>
+                  <p className="mt-6 text-15 text-ink-2">
                     This award was recorded as challenged. The arbitrator's score reflects an unchallenged outcome until this
                     is resolved - filing a challenge isn't itself a finding against them.
                   </p>
@@ -625,7 +623,7 @@ export function CaseDetail() {
                       type="button"
                       disabled={pending}
                       onClick={() => handleRecordChallengeResolution('dismissed')}
-                      className="min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                      className="min-h-[31px] px-14 border border-ink bg-transparent text-15 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       Challenge dismissed
                     </button>
@@ -633,7 +631,7 @@ export function CaseDetail() {
                       type="button"
                       disabled={pending}
                       onClick={() => handleRecordChallengeResolution('upheld')}
-                      className="min-h-[31px] px-14 bg-red border-0 text-white text-12.5 font-medium cursor-pointer hover:bg-red-hover disabled:opacity-60 disabled:cursor-not-allowed"
+                      className="min-h-[31px] px-14 bg-red border-0 text-white text-15 font-medium cursor-pointer hover:bg-red-hover disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       Challenge upheld
                     </button>
@@ -643,7 +641,7 @@ export function CaseDetail() {
 
               {caseRecord.status === 'concluded' &&
                 (caseRecord.award_challenge_resolution === 'upheld' || caseRecord.award_challenge_resolution === 'dismissed') && (
-                  <div className="mt-20 pt-16 border-t border-rule max-w-[420px] font-mono text-10.5 tracking-[0.08em] text-muted uppercase">
+                  <div className="mt-20 pt-16 border-t border-rule max-w-[420px] font-mono text-14 tracking-[0.08em] text-muted uppercase">
                     Award challenge {caseRecord.award_challenge_resolution}
                   </div>
                 )}
@@ -654,28 +652,28 @@ export function CaseDetail() {
             // assignment record it still has.
             <div className="mt-20">
               <div className="flex flex-wrap gap-x-18 gap-y-8 items-baseline">
-                <Link to={`/arbitrators/${assignment.arbitrator_id}`} className="text-16 font-semibold text-ink hover:text-red">
+                <Link to={`/arbitrators/${assignment.arbitrator_id}`} className="text-18 font-semibold text-ink hover:text-red">
                   {assignment.arbitrator.full_name}
                 </Link>
-                <span className="font-mono text-10.5 text-muted uppercase">{assignment.status}</span>
-                <span className="font-mono text-10.5 text-muted-2">due {formatMonoDate(assignment.due_date)}</span>
+                <span className="font-mono text-14 text-muted uppercase">{assignment.status}</span>
+                <span className="font-mono text-14 text-muted-2">due {formatMonoDate(assignment.due_date)}</span>
               </div>
             </div>
           ) : (
-            <p className="mt-20 text-13 text-muted">No arbitrator assigned yet.</p>
+            <p className="mt-20 text-15 text-muted">No arbitrator assigned yet.</p>
           )}
 
           {canActOnAssignment && (
             <>
               <form onSubmit={handleRequestExtension} className="mt-20 pt-16 border-t border-rule max-w-[420px]">
-                <div className="font-mono text-9.5 tracking-[0.12em] text-muted">REQUEST EXTENSION</div>
+                <div className="font-mono text-13 tracking-[0.12em] text-muted">REQUEST EXTENSION</div>
                 <div className="mt-8 flex flex-wrap gap-8">
-                  <input name="reason" placeholder="Reason" required className="flex-1 border-0 border-b border-rule bg-transparent py-4 text-13 outline-none" />
-                  <input name="requestedDueDate" type="date" required className="border-0 border-b border-rule bg-transparent py-4 text-13 outline-none" />
+                  <input name="reason" placeholder="Reason" required className="flex-1 border-0 border-b border-rule bg-transparent py-4 text-15 outline-none" />
+                  <input name="requestedDueDate" type="date" required className="border-0 border-b border-rule bg-transparent py-4 text-15 outline-none" />
                   <button
                     type="submit"
                     disabled={pending}
-                    className="min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="min-h-[31px] px-14 border border-ink bg-transparent text-15 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     Request
                   </button>
@@ -684,17 +682,17 @@ export function CaseDetail() {
 
               {extensions.length > 0 && (
                 <div className="mt-20 pt-16 border-t border-rule max-w-[420px]">
-                  <div className="font-mono text-9.5 tracking-[0.12em] text-muted">EXTENSION REQUESTS</div>
+                  <div className="font-mono text-13 tracking-[0.12em] text-muted">EXTENSION REQUESTS</div>
                   <div className="mt-8">
                     {extensions.map((ext) => (
                       <div key={ext.id} className="py-8 border-t border-hairline first:border-t-0">
                         <div className="flex flex-wrap items-baseline gap-x-10 gap-y-4">
-                          <span className="text-13">{ext.reason}</span>
-                          <span className="font-mono text-10.5 text-muted-2">
+                          <span className="text-15">{ext.reason}</span>
+                          <span className="font-mono text-14 text-muted-2">
                             new due {formatMonoDate(ext.new_due_date)}
                           </span>
                           <span
-                            className={`font-mono text-10.5 uppercase ml-auto ${
+                            className={`font-mono text-14 uppercase ml-auto ${
                               ext.status === 'pending'
                                 ? 'text-amber'
                                 : ext.status === 'approved'
@@ -711,7 +709,7 @@ export function CaseDetail() {
                               type="button"
                               disabled={pending}
                               onClick={() => handleDecideExtension(ext.id, 'approved')}
-                              className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                              className="min-h-[26px] px-10 border border-ink bg-transparent text-14 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                             >
                               Approve
                             </button>
@@ -719,7 +717,7 @@ export function CaseDetail() {
                               type="button"
                               disabled={pending}
                               onClick={() => handleDecideExtension(ext.id, 'rejected')}
-                              className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                              className="min-h-[26px] px-10 border border-ink bg-transparent text-14 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                             >
                               Reject
                             </button>
@@ -738,7 +736,7 @@ export function CaseDetail() {
       {tab === 'Documents' && (
         <div id="case-tabpanel-documents" role="tabpanel" aria-labelledby="case-tab-documents" tabIndex={0} className="px-20 py-16">
           <form onSubmit={handleUpload} className="flex flex-wrap gap-8 items-center">
-            <select name="documentType" defaultValue="evidence" className="border-0 border-b border-rule bg-transparent py-4 text-13 outline-none">
+            <select name="documentType" defaultValue="evidence" className="border-0 border-b border-rule bg-transparent py-4 text-15 outline-none">
               <option value="contract_copy">Contract copy</option>
               <option value="evidence">Evidence</option>
               <option value="submission_agreement">Submission agreement</option>
@@ -747,11 +745,11 @@ export function CaseDetail() {
               <option value="id_kyc">ID / KYC</option>
               <option value="other">Other</option>
             </select>
-            <input name="file" type="file" required className="text-13" />
+            <input name="file" type="file" required className="text-15" />
             <button
               type="submit"
               disabled={pending}
-              className="min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+              className="min-h-[31px] px-14 border border-ink bg-transparent text-15 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
             >
               Upload
             </button>
@@ -761,8 +759,8 @@ export function CaseDetail() {
             {documents.map((doc) => (
               <div key={doc.publicId} className="py-10 border-t border-hairline">
                 <div className="flex flex-wrap gap-x-16 gap-y-6 items-baseline">
-                  <span className="flex-[1_1_250px] min-w-0 text-13.5 font-medium">{doc.fileName}</span>
-                  <span className="flex-[0_0_104px] font-mono text-10 tracking-[0.09em] text-muted">
+                  <span className="flex-[1_1_250px] min-w-0 text-16 font-medium">{doc.fileName}</span>
+                  <span className="flex-[0_0_104px] font-mono text-13 tracking-[0.09em] text-muted">
                     {doc.documentType.replace(/_/g, ' ').toUpperCase()}
                   </span>
                   {isAdminOrRegistrar ? (
@@ -771,24 +769,24 @@ export function CaseDetail() {
                       onChange={(e) => handleVisibilityChange(doc.publicId, e.target.value)}
                       disabled={pending}
                       aria-label={`Visibility for ${doc.fileName}`}
-                      className="flex-[0_0_172px] font-mono text-10 tracking-[0.06em] text-muted-2 border border-rule bg-transparent py-2 px-4 uppercase disabled:opacity-60 disabled:cursor-not-allowed"
+                      className="flex-[0_0_172px] font-mono text-13 tracking-[0.06em] text-muted-2 border border-rule bg-transparent py-2 px-4 uppercase disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       <option value="uploader_only">UPLOADER ONLY</option>
                       <option value="staff_arbitrator">STAFF &amp; ARBITRATOR</option>
                       <option value="shared_all_parties">SHARED WITH ALL PARTIES</option>
                     </select>
                   ) : (
-                    <span className="flex-[0_0_132px] font-mono text-10 tracking-[0.09em] text-muted-2">
+                    <span className="flex-[0_0_132px] font-mono text-13 tracking-[0.09em] text-muted-2">
                       {doc.visibility.replace(/_/g, ' ').toUpperCase()}
                     </span>
                   )}
-                  {doc.version > 1 && <span className="font-mono text-10 tracking-[0.09em] text-amber">V{doc.version}</span>}
+                  {doc.version > 1 && <span className="font-mono text-13 tracking-[0.09em] text-amber">V{doc.version}</span>}
                   <div className="ml-auto flex gap-10">
                     {doc.version > 1 && (
                       <button
                         type="button"
                         onClick={() => handleToggleHistory(doc.publicId)}
-                        className="bg-transparent border-0 border-b border-ink py-2 text-11.5 cursor-pointer hover:text-red hover:border-red"
+                        className="bg-transparent border-0 border-b border-ink py-2 text-14 cursor-pointer hover:text-red hover:border-red"
                       >
                         {historyDoc === doc.publicId ? 'Hide history' : 'History'}
                       </button>
@@ -796,12 +794,12 @@ export function CaseDetail() {
                     <button
                       type="button"
                       onClick={() => setReplacingDoc(replacingDoc === doc.publicId ? null : doc.publicId)}
-                      className="bg-transparent border-0 border-b border-ink py-2 text-11.5 cursor-pointer hover:text-red hover:border-red"
+                      className="bg-transparent border-0 border-b border-ink py-2 text-14 cursor-pointer hover:text-red hover:border-red"
                     >
                       Replace
                     </button>
                   </div>
-                  <span className="basis-full text-12 text-muted">
+                  <span className="basis-full text-15 text-muted">
                     {formatDateTime(doc.createdAt)} ·{' '}
                     <a href={documentDownloadUrl(doc.publicId)}>Download</a>
                     {doc.documentType === 'submission_agreement' && <> · ID: {doc.publicId}</>}
@@ -813,16 +811,16 @@ export function CaseDetail() {
                     onSubmit={(e) => handleReplaceDocument(e, doc.publicId)}
                     className="mt-8 p-10 bg-band-alt flex flex-wrap gap-8 items-center max-w-[520px]"
                   >
-                    <input name="file" type="file" required className="text-13" />
+                    <input name="file" type="file" required className="text-15" />
                     <input
                       name="changeReason"
                       placeholder="Reason for the new version (optional)"
-                      className="flex-1 min-w-[180px] border-0 border-b border-rule bg-transparent py-4 text-13 outline-none"
+                      className="flex-1 min-w-[180px] border-0 border-b border-rule bg-transparent py-4 text-15 outline-none"
                     />
                     <button
                       type="submit"
                       disabled={pending}
-                      className="min-h-[29px] px-12 border border-ink bg-transparent text-12 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                      className="min-h-[29px] px-12 border border-ink bg-transparent text-15 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       Upload new version
                     </button>
@@ -832,12 +830,12 @@ export function CaseDetail() {
                 {historyDoc === doc.publicId && (
                   <div className="mt-8 p-10 bg-band-alt max-w-[520px]">
                     {!versionHistory[doc.publicId] ? (
-                      <p className="m-0 text-12 text-muted">Loading version history...</p>
+                      <p className="m-0 text-15 text-muted">Loading version history...</p>
                     ) : (
                       <ul className="m-0 pl-0 list-none flex flex-col gap-6">
                         {versionHistory[doc.publicId].map((v) => (
-                          <li key={v.version} className="text-12 flex flex-wrap items-baseline gap-x-8 gap-y-2">
-                            <span className="font-mono text-10.5 tracking-[0.06em] text-muted-2">
+                          <li key={v.version} className="text-15 flex flex-wrap items-baseline gap-x-8 gap-y-2">
+                            <span className="font-mono text-14 tracking-[0.06em] text-muted-2">
                               {v.current ? 'CURRENT' : `V${v.version}`}
                             </span>
                             <span className="text-muted">{formatDateTime(v.uploadedAt)}</span>
@@ -850,7 +848,7 @@ export function CaseDetail() {
                                 Download
                               </a>
                             ) : (
-                              <span className="text-muted-2 uppercase font-mono text-10">{v.scanStatus}</span>
+                              <span className="text-muted-2 uppercase font-mono text-13">{v.scanStatus}</span>
                             )}
                           </li>
                         ))}
@@ -860,7 +858,7 @@ export function CaseDetail() {
                 )}
               </div>
             ))}
-            {documents.length === 0 && <p className="py-14 text-13 text-muted">No documents uploaded yet.</p>}
+            {documents.length === 0 && <p className="py-14 text-15 text-muted">No documents uploaded yet.</p>}
           </div>
         </div>
       )}
@@ -868,7 +866,7 @@ export function CaseDetail() {
       {tab === 'Filings & Deadlines' && (
         <div id="case-tabpanel-filings-deadlines" role="tabpanel" aria-labelledby="case-tab-filings-deadlines" tabIndex={0} className="px-20 py-16 flex flex-col gap-26">
           <div>
-            <div className="mb-14 font-mono text-9.5 tracking-[0.12em] text-muted">FILINGS</div>
+            <div className="mb-14 font-mono text-13 tracking-[0.12em] text-muted">FILINGS</div>
             <FilingsTab
               caseId={caseId!}
               filings={filings}
@@ -880,7 +878,7 @@ export function CaseDetail() {
             />
           </div>
           <div className="pt-24 border-t border-rule">
-            <div className="mb-14 font-mono text-9.5 tracking-[0.12em] text-muted">DEADLINES</div>
+            <div className="mb-14 font-mono text-13 tracking-[0.12em] text-muted">DEADLINES</div>
             <DeadlinesTab
               caseId={caseId!}
               deadlines={deadlines}
@@ -904,15 +902,15 @@ export function CaseDetail() {
         <div id="case-tabpanel-hearings" role="tabpanel" aria-labelledby="case-tab-hearings" tabIndex={0} className="px-20 py-16">
           {isStaff && (
             <form onSubmit={handleScheduleHearing} className="pb-20 border-b border-rule flex flex-col gap-8 max-w-[460px]">
-              <div className="font-mono text-9.5 tracking-[0.12em] text-muted">SCHEDULE HEARING</div>
+              <div className="font-mono text-13 tracking-[0.12em] text-muted">SCHEDULE HEARING</div>
               <div className="flex flex-wrap gap-8">
                 <input
                   name="scheduledAt"
                   type="datetime-local"
                   required
-                  className="flex-1 border-0 border-b border-rule bg-transparent py-4 text-13 outline-none"
+                  className="flex-1 border-0 border-b border-rule bg-transparent py-4 text-15 outline-none"
                 />
-                <select name="mode" defaultValue="in_person" className="border-0 border-b border-rule bg-transparent py-4 text-13 outline-none">
+                <select name="mode" defaultValue="in_person" className="border-0 border-b border-rule bg-transparent py-4 text-15 outline-none">
                   <option value="in_person">In person</option>
                   <option value="virtual">Virtual</option>
                 </select>
@@ -921,24 +919,24 @@ export function CaseDetail() {
                 name="venueOrLink"
                 placeholder="Venue or meeting link"
                 required
-                className="border-0 border-b border-rule bg-transparent py-4 text-13 outline-none"
+                className="border-0 border-b border-rule bg-transparent py-4 text-15 outline-none"
               />
               <textarea
                 name="agenda"
                 placeholder="Agenda (optional)"
                 rows={2}
-                className="border border-rule bg-transparent p-8 text-13 outline-none"
+                className="border border-rule bg-transparent p-8 text-15 outline-none"
               />
               <textarea
                 name="requiredDocuments"
                 placeholder="Papers required beforehand (optional)"
                 rows={2}
-                className="border border-rule bg-transparent p-8 text-13 outline-none"
+                className="border border-rule bg-transparent p-8 text-15 outline-none"
               />
               <button
                 type="submit"
                 disabled={pending}
-                className="self-start min-h-[31px] px-14 border border-ink bg-transparent text-12.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                className="self-start min-h-[31px] px-14 border border-ink bg-transparent text-15 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 Schedule
               </button>
@@ -947,14 +945,14 @@ export function CaseDetail() {
 
           <div className="mt-16">
             {hearings.length === 0 ? (
-              <p className="text-13 text-muted">No hearings scheduled for this case.</p>
+              <p className="text-15 text-muted">No hearings scheduled for this case.</p>
             ) : (
               hearings
                 .slice()
                 .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime())
                 .map((h) => (
                   <div key={h.id} className="py-10 border-t border-hairline first:border-t-0 flex flex-wrap gap-x-16 gap-y-6 items-baseline">
-                    <span className="flex-[0_0_170px] font-mono text-11.5">
+                    <span className="flex-[0_0_170px] font-mono text-14">
                       {new Date(h.scheduled_at).toLocaleString(undefined, {
                         weekday: 'short',
                         day: 'numeric',
@@ -963,25 +961,25 @@ export function CaseDetail() {
                         minute: '2-digit',
                       })}
                     </span>
-                    <span className="flex-[0_0_100px] font-mono text-10 tracking-[0.09em] text-muted uppercase">
+                    <span className="flex-[0_0_100px] font-mono text-13 tracking-[0.09em] text-muted uppercase">
                       {h.mode.replace('_', ' ')}
                     </span>
                     <span
-                      className={`flex-[0_0_100px] font-mono text-10.5 tracking-[0.06em] uppercase ${
+                      className={`flex-[0_0_100px] font-mono text-14 tracking-[0.06em] uppercase ${
                         h.status === 'completed' ? 'text-green' : h.status === 'cancelled' ? 'text-muted-2' : h.status === 'postponed' ? 'text-amber' : 'text-ink'
                       }`}
                     >
                       {h.status}
                     </span>
-                    <span className="basis-full text-12 text-muted">{h.venue_or_link}</span>
-                    {h.agenda && <span className="basis-full text-12.5 text-ink-2">{h.agenda}</span>}
+                    <span className="basis-full text-15 text-muted">{h.venue_or_link}</span>
+                    {h.agenda && <span className="basis-full text-15 text-ink-2">{h.agenda}</span>}
                     {isStaff && h.status === 'scheduled' && (
                       <span className="flex gap-8">
                         <button
                           type="button"
                           disabled={pending}
                           onClick={() => handleHearingStatus(h.id, 'completed')}
-                          className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                          className="min-h-[26px] px-10 border border-ink bg-transparent text-14 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                         >
                           Mark completed
                         </button>
@@ -989,7 +987,7 @@ export function CaseDetail() {
                           type="button"
                           disabled={pending}
                           onClick={() => handleHearingStatus(h.id, 'cancelled')}
-                          className="min-h-[26px] px-10 border border-ink bg-transparent text-11.5 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
+                          className="min-h-[26px] px-10 border border-ink bg-transparent text-14 cursor-pointer hover:bg-band disabled:opacity-60 disabled:cursor-not-allowed"
                         >
                           Cancel
                         </button>
@@ -1006,9 +1004,9 @@ export function CaseDetail() {
         <div id="case-tabpanel-activity" role="tabpanel" aria-labelledby="case-tab-activity" tabIndex={0} className="px-20 py-16">
           {displayTimeline.map((e, i) => (
             <div key={i} className="py-10 border-t border-hairline first:border-t-0 flex flex-wrap gap-x-16 gap-y-4 items-baseline">
-              <span className="font-mono text-10.5 text-muted flex-[0_0_90px]">{formatMonoDate(e.date)}</span>
-              <span className="flex-1 text-13.5 font-medium">{e.title}</span>
-              <span className="text-12 text-muted">{e.meta}</span>
+              <span className="font-mono text-14 text-muted flex-[0_0_90px]">{formatMonoDate(e.date)}</span>
+              <span className="flex-1 text-16 font-medium">{e.title}</span>
+              <span className="text-15 text-muted">{e.meta}</span>
             </div>
           ))}
         </div>
