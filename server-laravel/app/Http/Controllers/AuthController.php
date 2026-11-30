@@ -25,11 +25,6 @@ class AuthController extends Controller
 
     private const MFA_CHALLENGE_TTL_SECONDS = 300;
 
-    // Hash of a random, discarded password - checked against when the email
-    // has no account so that response takes as long as a real wrong password
-    // (pentest, Nov 2026: ~60ms vs ~530ms let anyone test which emails exist).
-    private const TIMING_DUMMY_HASH = '$2y$12$ihpmNPjjL.YWW9qiXfTcUuTr.NlAH0VJ0JianV8F48/b9RAjbxcjK';
-
     public function login(Request $request): JsonResponse
     {
         try {
@@ -50,7 +45,10 @@ class AuthController extends Controller
             // is none to attribute it to, and logging the attempted email
             // here would itself accumulate a list of guessed addresses. The
             // route's rate limiter is the control for this case, not the log.
-            Hash::check($data['password'], self::TIMING_DUMMY_HASH);
+            // One discarded bcrypt round so an unknown email takes as long as a
+            // real wrong password (pentest, Nov 2026: ~60ms vs ~530ms let
+            // anyone test which emails have accounts).
+            Hash::make($data['password']);
 
             return $invalidCredentials();
         }
