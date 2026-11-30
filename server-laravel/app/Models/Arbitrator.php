@@ -25,6 +25,18 @@ class Arbitrator extends Model
     // response carries it without every caller remembering to compute it.
     protected $appends = ['years_as_arbitrator'];
 
+    // Panel membership gates sign-in: removing someone from the panel disables
+    // their login (EnsureAuthenticated then ends any open session), putting
+    // them back re-enables it. Query-builder mass updates skip this hook.
+    protected static function booted(): void
+    {
+        static::updated(function (Arbitrator $arbitrator) {
+            if ($arbitrator->wasChanged('status') && $arbitrator->user) {
+                $arbitrator->user->update(['status' => $arbitrator->status === 'active' ? 'active' : 'inactive']);
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [

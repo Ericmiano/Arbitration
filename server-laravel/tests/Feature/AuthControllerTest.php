@@ -48,17 +48,41 @@ class AuthControllerTest extends TestCase
         $meResponse->assertStatus(200)->assertJson(['role' => 'admin']);
     }
 
-    public function test_login_locks_the_account_after_five_failed_attempts(): void
+    public function test_failed_logins_add_a_growing_wait_that_is_enforced_and_then_expires(): void
     {
         $user = $this->makeUser();
+        $fail = fn () => $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'wrong']);
 
-        for ($i = 0; $i < 5; $i++) {
-            $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'wrong']);
+        // Four free attempts.
+        for ($i = 0; $i < 4; $i++) {
+            $fail()->assertStatus(401);
         }
+        $this->assertNull($user->fresh()->locked_until);
 
-        // Even the RIGHT password now, while locked.
-        $response = $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'CorrectHorse1!']);
-        $response->assertStatus(423);
+        // 5th failure starts a 30s wait; even the RIGHT password is refused during it.
+        $fail()->assertStatus(401);
+        $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'CorrectHorse1!'])
+            ->assertStatus(429)->assertHeader('Retry-After');
+        $this->assertEqualsWithDelta(30, now()->diffInSeconds($user->fresh()->locked_until), 2);
+
+        // After the wait, the 6th failure doubles it to 60s.
+        $this->travel(31)->seconds();
+        $fail()->assertStatus(401);
+        $this->assertEqualsWithDelta(60, now()->diffInSeconds($user->fresh()->locked_until), 2);
+
+        // Once it passes, the right password works and clears the count.
+        $this->travel(61)->seconds();
+        $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'CorrectHorse1!'])->assertStatus(200);
+        $this->assertSame(0, $user->fresh()->failed_login_count);
+    }
+
+    public function test_the_wait_is_capped_at_fifteen_minutes(): void
+    {
+        $user = $this->makeUser(overrides: ['failed_login_count' => 20]);
+
+        $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'wrong'])->assertStatus(401);
+
+        $this->assertEqualsWithDelta(900, now()->diffInSeconds($user->fresh()->locked_until), 2);
     }
 
     public function test_login_rejects_an_inactive_account(): void

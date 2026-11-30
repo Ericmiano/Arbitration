@@ -19,11 +19,41 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    private const MAX_FAILED_ATTEMPTS = 5;
+    // Growing delays instead of a hard lockout (Nov 2026): a fixed 15-minute
+    // lock let anyone who knew an email shut its owner out with 5 guesses.
+    // The first FREE_ATTEMPTS failures cost nothing (typos), then each one
+    // doubles the wait before the next attempt counts: 30s, 1m, 2m ... 15m.
+    private const FREE_ATTEMPTS = 4;
 
-    private const LOCKOUT_MINUTES = 15;
+    private const FIRST_DELAY_SECONDS = 30;
+
+    private const MAX_DELAY_SECONDS = 900;
 
     private const MFA_CHALLENGE_TTL_SECONDS = 300;
+
+    /** Counts a failed password/MFA attempt and sets the wait before the next one; returns the new count. */
+    private function recordFailedAttempt(User $user): int
+    {
+        $failed = $user->failed_login_count + 1;
+        $delay = $failed > self::FREE_ATTEMPTS
+            ? min(self::FIRST_DELAY_SECONDS * 2 ** ($failed - self::FREE_ATTEMPTS - 1), self::MAX_DELAY_SECONDS)
+            : 0;
+        $user->update(['failed_login_count' => $failed, 'locked_until' => $delay ? now()->addSeconds($delay) : null]);
+
+        return $failed;
+    }
+
+    /** Null while the account may try again, otherwise the "wait N seconds" response. */
+    private function waitResponse(User $user): ?JsonResponse
+    {
+        if (! $user->locked_until || ! $user->locked_until->isFuture()) {
+            return null;
+        }
+        $seconds = max(1, (int) ceil(now()->diffInSeconds($user->locked_until)));
+
+        return response()->json(['error' => "Too many failed attempts. Try again in {$seconds} seconds."], 429)
+            ->header('Retry-After', (string) $seconds);
+    }
 
     public function login(Request $request): JsonResponse
     {
@@ -53,29 +83,17 @@ class AuthController extends Controller
             return $invalidCredentials();
         }
 
-        if ($user->locked_until && $user->locked_until->isFuture()) {
-            AuditService::log($user->id, 'login_blocked_locked_account', 'user', $user->id, null, $request->ip());
+        // Checked before the password, so guesses made during the wait are
+        // never evaluated (and don't extend it).
+        if ($wait = $this->waitResponse($user)) {
+            AuditService::log($user->id, 'login_blocked_wait', 'user', $user->id, null, $request->ip());
 
-            return response()->json(['error' => 'Account temporarily locked. Try again later.'], 423);
+            return $wait;
         }
 
         if (! Hash::check($data['password'], $user->password_hash)) {
-            $failedCount = $user->failed_login_count + 1;
-            $lockingOut = $failedCount >= self::MAX_FAILED_ATTEMPTS;
-
-            $user->update([
-                'failed_login_count' => $lockingOut ? 0 : $failedCount,
-                'locked_until' => $lockingOut ? now()->addMinutes(self::LOCKOUT_MINUTES) : null,
-            ]);
-
-            AuditService::log(
-                $user->id,
-                $lockingOut ? 'login_failed_account_locked' : 'login_failed',
-                'user',
-                $user->id,
-                ['failedCount' => $failedCount],
-                $request->ip(),
-            );
+            $failedCount = $this->recordFailedAttempt($user);
+            AuditService::log($user->id, 'login_failed', 'user', $user->id, ['failedCount' => $failedCount], $request->ip());
 
             return $invalidCredentials();
         }
@@ -155,20 +173,15 @@ class AuthController extends Controller
             return $invalidSession();
         }
 
-        if ($user->locked_until && $user->locked_until->isFuture()) {
-            return response()->json(['error' => 'Account temporarily locked. Try again later.'], 423);
+        if ($wait = $this->waitResponse($user)) {
+            return $wait;
         }
 
         $code = trim($data['code']);
         $verified = MfaService::verifyCode($user->mfa_secret, $code) || MfaService::redeemRecoveryCode($user, $code);
 
         if (! $verified) {
-            $failedCount = $user->failed_login_count + 1;
-            $lockingOut = $failedCount >= self::MAX_FAILED_ATTEMPTS;
-            $user->update([
-                'failed_login_count' => $lockingOut ? 0 : $failedCount,
-                'locked_until' => $lockingOut ? now()->addMinutes(self::LOCKOUT_MINUTES) : null,
-            ]);
+            $failedCount = $this->recordFailedAttempt($user);
             AuditService::log($user->id, 'mfa_verification_failed', 'user', $user->id, ['failedCount' => $failedCount], $request->ip());
 
             return response()->json(['error' => 'Invalid code'], 401);

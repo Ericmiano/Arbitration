@@ -4,6 +4,12 @@ import { useAuth } from '../context/AuthContext';
 import aakMark from '../assets/aak-logo-mark.webp';
 import { usePageTitle } from '../lib/usePageTitle';
 
+// The server's own wording (e.g. "Try again in 30 seconds"), when it sent one.
+function serverMessage(err: unknown): string | null {
+  const message = (err as { response?: { data?: { error?: unknown } } }).response?.data?.error;
+  return typeof message === 'string' ? message : null;
+}
+
 export function Login() {
   usePageTitle('Sign in', { indexable: true });
   const { user, loading, login, verifyMfa } = useAuth();
@@ -25,8 +31,8 @@ export function Login() {
     try {
       const { mfaRequired } = await login(email, password);
       if (mfaRequired) setAwaitingMfa(true);
-    } catch {
-      setError('Invalid email or password');
+    } catch (err) {
+      setError(serverMessage(err) ?? 'Invalid email or password');
     } finally {
       setSubmitting(false);
     }
@@ -38,8 +44,8 @@ export function Login() {
     setSubmitting(true);
     try {
       await verifyMfa(mfaCode);
-    } catch {
-      setError('Invalid code');
+    } catch (err) {
+      setError(serverMessage(err) ?? 'Invalid code');
       setMfaCode('');
     } finally {
       setSubmitting(false);

@@ -68,7 +68,9 @@ class DocumentController extends Controller
         // Never trust the original filename for the stored path - avoids
         // path traversal and collisions. The original name is kept
         // separately in the documents.file_name DB column for display only.
-        $storedName = Str::uuid()->toString().'.'.$file->getClientOriginalExtension();
+        // Extension from the detected content type, not the uploader's
+        // filename - a file is never stored as .php/.html just because it was named so.
+        $storedName = Str::uuid()->toString().'.'.($file->guessExtension() ?: 'bin');
         $destination = config('app.document_storage_path');
         if (! is_dir($destination)) {
             mkdir($destination, 0755, true);
@@ -159,7 +161,7 @@ class DocumentController extends Controller
         // anymore): this is the only thing that makes document_versions'
         // stored checksum/path actually mean something later (AAK
         // Arbitration System Audit, A-03).
-        $storedName = Str::uuid()->toString().'.'.$file->getClientOriginalExtension();
+        $storedName = Str::uuid()->toString().'.'.($file->guessExtension() ?: 'bin');
         $destination = config('app.document_storage_path');
         $file->move($destination, $storedName);
         $absolutePath = $destination.DIRECTORY_SEPARATOR.$storedName;

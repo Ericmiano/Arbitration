@@ -55,10 +55,13 @@ class CaseController extends Controller
             return $query;
         }
 
-        return $query->where(function (Builder $inner) use ($q) {
-            $inner->where('case_number', 'like', "%{$q}%")
+        // % and _ typed by the user are literal characters, not wildcards.
+        $like = '%'.addcslashes($q, '%_\\').'%';
+
+        return $query->where(function (Builder $inner) use ($q, $like) {
+            $inner->where('case_number', 'like', $like)
                 ->orWhereFullText('description', $q)
-                ->orWhereHas('parties', fn ($p) => $p->where('full_name', 'like', "%{$q}%"));
+                ->orWhereHas('parties', fn ($p) => $p->where('full_name', 'like', $like));
         });
     }
 
