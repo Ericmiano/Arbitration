@@ -104,8 +104,9 @@ export function deadlineLine(c: Case, group: CaseGroupKey): string {
   if (group === 'withdrawn') {
     return `WITHDRAWN${c.concluded_at ? ` ${formatMonoDate(c.concluded_at)}` : ''}`;
   }
-  // progress
-  return assignment ? `DUE ${formatMonoDate(assignment.due_date)}` : 'IN PROGRESS';
+  // progress - a passed due date with no closure recorded (closure records are
+  // on hold for historical cases) says nothing useful, so no date is shown.
+  return assignment && new Date(assignment.due_date) >= now ? `DUE ${formatMonoDate(assignment.due_date)}` : 'IN PROGRESS';
 }
 
 /** The sans-serif reason note in the margin (full rows only). */
@@ -143,8 +144,9 @@ export function pillLabel(c: Case, group: CaseGroupKey): string {
   if (group === 'withdrawn') {
     return 'Withdrawn';
   }
-  // progress
-  return assignment ? `Due in ${daysBetween(now, new Date(assignment.due_date))} days` : 'In progress';
+  // progress - never a negative countdown for a due date that has passed
+  const daysLeft = assignment ? daysBetween(now, new Date(assignment.due_date)) : -1;
+  return daysLeft >= 0 ? `Due in ${daysLeft} day${daysLeft === 1 ? '' : 's'}` : 'In progress';
 }
 
 /** Tailwind bg/text class pair for the status pill, matching the group's own tone (GROUP_DEFS). */

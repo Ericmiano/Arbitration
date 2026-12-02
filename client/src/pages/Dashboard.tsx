@@ -21,7 +21,7 @@ export function Dashboard() {
   // The docket is a curated "needs action today" view, already filtered
   // down to non-terminal cases - a generous fixed page covers the real
   // register without needing paging controls here (see Cases.tsx for those).
-  const { status, data: cases, reload } = useAsyncList<Case>(() => listCases({ perPage: 200 }).then((page) => page.data));
+  const { status, data: cases, reload } = useAsyncList<Case>(() => listCases({ perPage: 1000 }).then((page) => page.data));
 
   if (status === 'error') return <ErrorState onRetry={reload} />;
   if (status === 'loading') return <SkeletonListPage />;
